@@ -8,7 +8,10 @@ const APP_SHELL = [
   './src/main.js',
   './src/ui/app.css',
   './src/ui/router.js',
-  './src/storage/save.js'
+  './src/storage/save.js',
+  './src/audio/audio.js',
+  './src/audio/engine.js',
+  './src/audio/effects.js'
 ];
 
 self.addEventListener('install', (event) => {

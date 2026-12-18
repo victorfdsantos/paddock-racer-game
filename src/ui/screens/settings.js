@@ -1,6 +1,6 @@
 import { loadSave, updateSave } from '../../storage/save.js';
 
-export function createSettingsScreen({ router }) {
+export function createSettingsScreen({ router, bus }) {
   return {
     mount(container) {
       const save = loadSave();
@@ -38,6 +38,10 @@ export function createSettingsScreen({ router }) {
               <input type="checkbox" ${s.audio ? 'checked' : ''} data-field="audio">
             </label>
             <label class="setting-row">
+              <span>Volume (${Math.round((s.volume ?? 0.8) * 100)}%)</span>
+              <input type="range" min="0" max="100" step="5" value="${Math.round((s.volume ?? 0.8) * 100)}" data-field="volume">
+            </label>
+            <label class="setting-row">
               <span>Modo canhoto</span>
               <input type="checkbox" ${s.leftHanded ? 'checked' : ''} data-field="leftHanded">
             </label>
@@ -63,12 +67,15 @@ export function createSettingsScreen({ router }) {
           let value;
           if (el.type === 'checkbox') {
             value = el.checked;
+          } else if (field === 'volume') {
+            value = Number(el.value) / 100;
           } else if (el.type === 'range') {
             value = Number(el.value);
           } else {
             value = el.value;
           }
-          updateSave({ settings: { [field]: value } });
+          const updated = updateSave({ settings: { [field]: value } });
+          bus?.emit?.('audio:settings', updated.settings);
         });
       });
     },

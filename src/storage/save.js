@@ -18,6 +18,7 @@ export function createDefaultSave(now = Date.now()) {
       deadZoneDeg: 3,
       camera: 'cockpit',
       audio: true,
+      volume: 0.8,
       leftHanded: false,
       autoThrottle: false,
       debug: false

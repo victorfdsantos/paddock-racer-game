@@ -200,7 +200,7 @@ export async function unlockDeviceFeatures({ bus } = {}) {
   }
 }
 
-export function createSplashScreen({ bus, router, loadResources, save }) {
+export function createSplashScreen({ bus, router, loadResources, save, onBeforeComplete }) {
   let controller = null;
   let root = null;
   let onResize = null;
@@ -265,7 +265,10 @@ export function createSplashScreen({ bus, router, loadResources, save }) {
         reducedMotion: reduced,
         isPortrait: isPortraitNow,
         loadGroups: loadResources,
-        onUnlock: () => unlockDeviceFeatures({ bus }),
+        onUnlock: async () => {
+          await unlockDeviceFeatures({ bus });
+          await onBeforeComplete?.();
+        },
         onComplete: () => {
           const firstRun = !save?.calibration?.savedAt;
           router.go(firstRun ? 'calibration' : 'menu');

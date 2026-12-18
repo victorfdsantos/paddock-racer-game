@@ -9,6 +9,7 @@ import { createTeamScreen } from './ui/screens/team.js';
 import { createGridScreen } from './ui/screens/grid.js';
 import { createResultScreen } from './ui/screens/result.js';
 import { loadSave } from './storage/save.js';
+import { createAudio } from './audio/audio.js';
 
 function createFallbackBus() {
   const listeners = new Map();
@@ -54,6 +55,12 @@ async function bootstrap() {
   const container = document.getElementById('app');
   const router = createRouter({ bus, container });
   const save = loadSave();
+  const audio = createAudio({ bus, settings: save.settings });
+
+  bus.on('audio:settings', (s) => {
+    audio.setMuted(s.audio === false);
+    if (typeof s.volume === 'number') audio.setVolume(s.volume);
+  });
 
   function loadResources() {
     const fontsReady = document.fonts?.ready ? document.fonts.ready : Promise.resolve();
@@ -131,7 +138,9 @@ async function bootstrap() {
       }
 
       const alpha = accumulator / step;
-      renderer.frame(prevState, sim.state(), alpha);
+      const curState = sim.state();
+      renderer.frame(prevState, curState, alpha);
+      audio.update(curState, dt);
       rafId = requestAnimationFrame(frame);
     }
 
@@ -140,12 +149,18 @@ async function bootstrap() {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      audio.silence();
       input.destroy?.();
       renderer.dispose?.();
     };
   }
 
-  router.register('splash', (ctx) => createSplashScreen({ ...ctx, loadResources, save }));
+  router.register('splash', (ctx) => createSplashScreen({
+    ...ctx,
+    loadResources,
+    save,
+    onBeforeComplete: () => audio.unlock({ playRev: true })
+  }));
   router.register('menu', (ctx) => createMenuScreen({ ...ctx, version: appVersion }));
   router.register('settings', createSettingsScreen);
   router.register('race', (ctx) => createRaceScreen({ ...ctx, startRace }));
