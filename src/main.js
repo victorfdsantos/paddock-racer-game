@@ -1,0 +1,161 @@
+import { createRouter } from './ui/router.js';
+import { createSplashScreen } from './ui/screens/splash.js';
+import { createMenuScreen } from './ui/screens/menu.js';
+import { createSettingsScreen } from './ui/screens/settings.js';
+import { createRaceScreen } from './ui/screens/race.js';
+import { createCalibrationScreen } from './ui/screens/calibration.js';
+import { createPairingScreen } from './ui/screens/pairing.js';
+import { createTeamScreen } from './ui/screens/team.js';
+import { createGridScreen } from './ui/screens/grid.js';
+import { createResultScreen } from './ui/screens/result.js';
+import { loadSave } from './storage/save.js';
+
+function createFallbackBus() {
+  const listeners = new Map();
+  return {
+    on(event, fn) {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event).add(fn);
+      return () => listeners.get(event)?.delete(fn);
+    },
+    off(event, fn) {
+      listeners.get(event)?.delete(fn);
+    },
+    emit(event, payload) {
+      listeners.get(event)?.forEach((fn) => fn(payload));
+    }
+  };
+}
+
+async function optionalImport(path) {
+  try {
+    return await import(path);
+  } catch {
+    return null;
+  }
+}
+
+async function bootstrap() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  const coreEvents = await optionalImport('./core/events.js');
+  const coreConfig = await optionalImport('./core/config.js');
+  const bus = coreEvents?.createBus ? coreEvents.createBus() : createFallbackBus();
+  const appVersion = coreConfig?.APP_VERSION || '0.1.0';
+  const step = coreConfig?.STEP || 1 / 120;
+  const loadJSON = coreConfig?.loadJSON || (async (url) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Falha ao carregar ${url}`);
+    return res.json();
+  });
+
+  const container = document.getElementById('app');
+  const router = createRouter({ bus, container });
+  const save = loadSave();
+
+  function loadResources() {
+    const fontsReady = document.fonts?.ready ? document.fonts.ready : Promise.resolve();
+    const jsonReady = Promise.all([
+      loadJSON('./data/teams.json').catch(() => null),
+      loadJSON('./data/physics.json').catch(() => null)
+    ]);
+    const trackReady = loadJSON('./data/tracks/teste.json').catch(() => null);
+    const carReady = Promise.resolve();
+    const audioReady = Promise.resolve();
+    return [fontsReady, jsonReady, trackReady, carReady, audioReady];
+  }
+
+  async function startRace({ canvas, hud, notice }) {
+    const [simMod, renderMod, inputMod, trackMod] = await Promise.all([
+      optionalImport('./sim/race.js'),
+      optionalImport('./render/renderer.js'),
+      optionalImport('./input/steering.js'),
+      optionalImport('./track/track-loader.js')
+    ]);
+
+    if (!simMod?.createSimulation || !renderMod?.createRenderer || !inputMod?.createInput) {
+      if (notice) {
+        notice.hidden = false;
+        notice.textContent = 'Modulos de simulacao, render ou controles ainda em construcao.';
+      }
+      return () => {};
+    }
+
+    const [teams, physics, track] = await Promise.all([
+      loadJSON('./data/teams.json'),
+      loadJSON('./data/physics.json'),
+      trackMod?.loadTrack ? trackMod.loadTrack('./data/tracks/teste.json') : loadJSON('./data/tracks/teste.json')
+    ]);
+
+    const teamId = save.lastTeamId || teams?.[0]?.id || 'equipe_1';
+    const sim = simMod.createSimulation({
+      track,
+      teams,
+      physics,
+      participants: [{ id: 'p1', teamId, seat: 1, isLocal: true }],
+      seed: Date.now() & 0xffff,
+      laps: physics?.race?.lapsDefault ?? 3
+    });
+
+    const renderer = renderMod.createRenderer({ canvas, bus, teams, track });
+    const input = inputMod.createInput({ bus, mode: 'keyboard', target: window });
+    input.attach?.(hud);
+    renderer.attachHud?.(hud);
+    renderer.setLocalCarId?.('p1');
+
+    const onResize = () => {
+      renderer.resize?.(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
+    };
+    onResize();
+    window.addEventListener('resize', onResize);
+
+    let rafId = 0;
+    let lastMs = performance.now();
+    let accumulator = 0;
+    let prevState = sim.state();
+
+    function frame(nowMs) {
+      const dt = Math.min((nowMs - lastMs) / 1000, 0.1);
+      lastMs = nowMs;
+      accumulator += dt;
+
+      while (accumulator >= step) {
+        prevState = sim.state();
+        if (typeof sim.setLocalInput === 'function') {
+          sim.setLocalInput(input.sample());
+        }
+        sim.step(input.sample());
+        accumulator -= step;
+      }
+
+      const alpha = accumulator / step;
+      renderer.frame(prevState, sim.state(), alpha);
+      rafId = requestAnimationFrame(frame);
+    }
+
+    rafId = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      input.destroy?.();
+      renderer.dispose?.();
+    };
+  }
+
+  router.register('splash', (ctx) => createSplashScreen({ ...ctx, loadResources, save }));
+  router.register('menu', (ctx) => createMenuScreen({ ...ctx, version: appVersion }));
+  router.register('settings', createSettingsScreen);
+  router.register('race', (ctx) => createRaceScreen({ ...ctx, startRace }));
+  router.register('calibration', createCalibrationScreen);
+  router.register('pairing', createPairingScreen);
+  router.register('team', createTeamScreen);
+  router.register('grid', createGridScreen);
+  router.register('result', createResultScreen);
+
+  router.go('splash');
+}
+
+bootstrap();
