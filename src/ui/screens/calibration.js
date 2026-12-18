@@ -5,8 +5,8 @@ export function createCalibrationScreen({ router }) {
     mount(container) {
       container.innerHTML = `
         <div class="screen">
-          <h2>Calibracao</h2>
-          <p style="color:var(--muted)">Tela de calibracao em construcao (M3).</p>
+          <h2>Calibração</h2>
+          <p style="color:var(--muted)">Tela de calibração em construção (M3).</p>
           <button type="button" class="btn btn-primary" data-action="continue">Continuar para o menu</button>
         </div>
       `;

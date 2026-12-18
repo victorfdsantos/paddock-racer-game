@@ -9,7 +9,7 @@ export function createRaceScreen({ router, startRace }) {
           <div class="race-hud">
             <div class="race-topbar">
               <button type="button" class="btn" data-action="exit">Sair</button>
-              <span class="badge">Contra o relogio</span>
+              <span class="badge">Contra o relógio</span>
             </div>
             <div class="race-notice" hidden></div>
           </div>
@@ -30,7 +30,7 @@ export function createRaceScreen({ router, startRace }) {
         }).catch((err) => {
           if (notice) {
             notice.hidden = false;
-            notice.textContent = err?.message || 'Modulo de corrida ainda nao disponivel.';
+            notice.textContent = err?.message || 'Módulo de corrida ainda não disponível.';
           }
         });
       }

@@ -4,7 +4,7 @@ export function createPairingScreen({ router }) {
       container.innerHTML = `
         <div class="screen">
           <h2>Pareamento</h2>
-          <p style="color:var(--muted)">Multiplayer em construcao (M5).</p>
+          <p style="color:var(--muted)">Multiplayer em construção (M5).</p>
           <button type="button" class="btn" data-action="back">Voltar</button>
         </div>
       `;

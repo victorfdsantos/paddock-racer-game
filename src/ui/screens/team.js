@@ -4,7 +4,7 @@ export function createTeamScreen({ router }) {
       container.innerHTML = `
         <div class="screen">
           <h2>Escolha de equipe</h2>
-          <p style="color:var(--muted)">Selecao de equipe em construcao (M4).</p>
+          <p style="color:var(--muted)">Seleção de equipe em construção (M4).</p>
           <button type="button" class="btn" data-action="back">Voltar</button>
         </div>
       `;

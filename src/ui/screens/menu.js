@@ -10,13 +10,13 @@ export function createMenuScreen({ router, version = '0.1.0' }) {
 
           <nav class="menu-actions" aria-label="Menu principal">
             <button type="button" class="btn btn-primary" data-action="time-trial">
-              Contra o relogio
+              Contra o relógio
             </button>
             <button type="button" class="btn" data-action="multiplayer" disabled aria-disabled="true">
               Dois jogadores <span class="badge">em breve</span>
             </button>
             <button type="button" class="btn" data-action="settings">
-              Configuracoes
+              Configurações
             </button>
           </nav>
 

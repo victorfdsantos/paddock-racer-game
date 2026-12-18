@@ -132,7 +132,7 @@ export function createSplashController({
       return true;
     } catch (err) {
       state.unlocking = false;
-      state.error = err?.message || 'Nao foi possivel iniciar.';
+      state.error = err?.message || 'Não foi possível iniciar.';
       emit();
       return false;
     }
@@ -249,7 +249,7 @@ export function createSplashScreen({ bus, router, loadResources, save }) {
             <span class="light-dot"></span>
             <span class="light-dot"></span>
           </div>
-          <div class="splash-prompt" hidden>Toque para comecar</div>
+          <div class="splash-prompt" hidden>Toque para começar</div>
           <div class="splash-error" hidden>
             <div class="splash-error-msg">Falha ao carregar.</div>
             <button type="button" class="btn btn-primary" data-action="retry">Tentar de novo</button>
