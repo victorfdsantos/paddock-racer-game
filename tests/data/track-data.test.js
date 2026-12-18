@@ -36,4 +36,19 @@ test('oval de desenvolvimento valida esquema, comprimento, largura, setores e ch
   assert.ok(Math.abs(track.samples[0].x - track.samples.at(-1).x) < 3);
   assert.ok(Math.abs(track.samples[0].y - track.samples.at(-1).y) < 3);
   assert.ok(track.samples.every((s) => Math.abs(Math.hypot(s.tangent.x, s.tangent.y) - 1) < 1e-9));
+  for (const point of [{ ...json.startLine, x: json.centerline[0][0], y: json.centerline[0][1] }, ...json.checkpoints]) {
+    const sample = track.samples[point.index];
+    assert.ok(Math.hypot(sample.x - point.x, sample.y - point.y) < 1, `índice ${point.index} desalinhado`);
+    assert.ok(Math.abs(Math.atan2(Math.sin(sample.heading - point.heading), Math.cos(sample.heading - point.heading))) < 0.02);
+  }
+  for (const index of json.sectors) {
+    assert.ok(index > 0 && index < track.samples.length);
+    const sample = track.samples[index];
+    assert.ok(Number.isFinite(sample.x) && Number.isFinite(sample.y));
+  }
+  for (const grid of json.startLine.grid) {
+    const location = track.locate(grid.x, grid.y);
+    assert.equal(location.surface, 'asphalt');
+    assert.ok(Math.abs(location.lateral) < 7, `lateral ${location.lateral.toFixed(2)} m fora da meia largura`);
+  }
 });

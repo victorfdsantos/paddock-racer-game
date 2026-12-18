@@ -16,6 +16,23 @@ test('spline fechada, reamostrada regularmente e minimapa normalizado', () => {
   assert.ok(map.every((p) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1));
 });
 
+test('grid, checkpoints, setores e largada apontam para suas amostras', () => {
+  const track = buildTrack(json);
+  for (const cp of json.checkpoints) {
+    const sample = track.samples[cp.index];
+    assert.ok(Math.hypot(sample.x - cp.x, sample.y - cp.y) < 1);
+    assert.ok(Math.abs(Math.atan2(Math.sin(sample.heading - cp.heading), Math.cos(sample.heading - cp.heading))) < 0.02);
+  }
+  for (const index of json.sectors) assert.ok(index > 0 && index < track.samples.length);
+  const start = track.samples[json.startLine.index];
+  assert.ok(Math.hypot(start.x - json.centerline[0][0], start.y - json.centerline[0][1]) < 1);
+  for (const grid of json.startLine.grid) {
+    const where = track.locate(grid.x, grid.y);
+    assert.equal(where.surface, 'asphalt');
+    assert.ok(Math.abs(where.lateral) < 7);
+  }
+});
+
 test('locate identifica asfalto, zebras, grama, brita e muro', () => {
   const track = buildTrack({ ...json, runoff: [{ from: 0, to: 9999, surface: 'gravel', width: 18 }] });
   const p = track.samples[0];
