@@ -16,7 +16,8 @@ Objetivo: estrutura de arquivos, laço de simulação de passo fixo, splash real
 | T1.4 | `teams.json` com 5 equipes **renomeadas originais**, `drivers.json` vazio, validador de esquema; pista de teste | Pista e dados | `data/teams.json`, `data/drivers.json`, `data/tracks/teste.json`, `tests/data/**` | A12 (nomes), soma 5,00 | aberto |
 | T1.5 | Integrar pacote de splash/ícones em `assets/` e `design/`; folha de contato; manifest com ícones do kit | Designer | `assets/**`, `design/**` | A1 visual, A12 | aberto |
 | T1.6 | Protótipo de cockpit em pista de teste: câmera, carro, pista, HUD mínimo, contador de quadros | Render | `src/render/**`, `vendor/three/**`, `tests/render/**` | A5 (protótipo) | aberto |
-| T1.7 | Base de QA: `docs/qa/criterios.md`, scripts de validação de JSON, Playwright instalado e teste de splash | QA | `docs/qa/**`, `tests/e2e/**` | A1 | aberto |
+| T1.7 | Base de QA: `docs/qa/criterios.md`, scripts de validação de JSON, Playwright instalado e teste de splash | QA | `docs/qa/**`, `tests/e2e/**` | A1 | concluido |
+| T1.8 | Áudio do carro (pedido do usuário em 2026-12-17): motor natural que reage a aceleração, rotação e marcha; freiada; batida no muro; zebra/grama/brita; ronco no toque inicial; volume/mudo nas configurações | UI/PWA | `src/audio/**`, `tests/audio/**`, `src/main.js`, `src/ui/screens/settings.js`, `sw.js`, `assets/audio/**` (só com licença registrada) | motor sobe e cai com acelerador e rotação, sem estalo; freio, batida e superfícies distintos; mudo persiste; original | aberto |
 
 ## M2 — Intermares (v0.2.0) — bloqueado por M1
 

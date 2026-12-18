@@ -27,6 +27,9 @@ Reversível: sim.
 **D7. Conteúdo do pacote de splash.** O kit `volante-gp-splash` é a fonte da arte de abertura e dos ícones; o Designer o integra em `assets/` e `design/` e reconcilia com a paleta `#0B0D12` / `#D6232A` / `#FF3B3B`.
 Reversível: sim.
 
+**D10. Som dos carros procedural (WebAudio).** Pedido do usuário em 2026-12-17. Não há engenheiro de áudio no time; a tarefa fica com o UI/PWA (já dono do desbloqueio de áudio no toque da splash), em `src/audio/`. O motor é sintetizado em tempo real (osciladores harmônicos + ruído filtrado) com rotação simulada que depende do acelerador, da velocidade e da marcha 1–8 (só visual, seção 6), para soar natural: sobe rápido ao acelerar, cai ao aliviar/frear, sem estalos nas trocas. Efeitos também sintetizados: freiada (chiado/atrito conforme o freio), batida no muro (impacto grave abafado + perda de motor), zebra (vibração rápida), grama e brita (ruído e arrasto), ronco curto no toque inicial e contagem/semáforo se barato. Sem gravações de terceiros por padrão: 100% original, offline, sem licenças; se o resultado sintetizado não soar natural o suficiente, o agente propõe ao PM usar amostras CC0 com licença registrada em `assets/audio/`. Mudo/volume nas configurações, respeitando o desbloqueio de áudio no toque. Liberado em paralelo ao QA do rc.1; entra no próximo rc.
+Reversível: sim (pode ser trocado por amostras gravadas depois).
+
 **D9. Git centralizado no PM (correção de processo).** Em 2026-12-17 vários agentes rodaram `git checkout`/`stash` no mesmo diretório e os commits viraram uma fila só; recuperado movendo `develop` para `1081879`, que contém arte, render, UI, controles e os documentos já revisados. A partir daqui agentes não alteram estado do git; o PM commita por pasta e cuida de branches, merges e tags. Regra escrita em `docs/git-flow.md`.
 Reversível: sim.
 
