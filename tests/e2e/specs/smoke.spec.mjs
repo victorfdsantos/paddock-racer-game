@@ -278,4 +278,95 @@ test.describe('Smoke da fundacao (M1) - cockpit em Contra o relogio', () => {
     expect(t2.hudRoot, 'HUD .pdk-hud anexado (renderer.attachHud)').toBe(true);
     expect(relatorio.simAvancou, `tempo do HUD avancou (${t1.hud.time} -> ${t2.hud.time})`).toBe(true);
   });
+
+  // A tela subir nao basta: o teclado precisa chegar a simulacao e mover o carro.
+  // Segura W (acelerador) por ~2,4 s e exige velocidade > 0 no HUD.
+  test('teclado acelera o carro na corrida (input -> sim -> HUD)', async ({ page }) => {
+    test.skip(AUSENTES.length > 0, PENDENTE);
+
+    const diag = { console: [], pageErrors: [], http: [], requestFailed: [] };
+    page.on('console', (m) => diag.console.push({ type: m.type(), text: m.text() }));
+    page.on('pageerror', (e) => diag.pageErrors.push(String(e.stack || e.message || e)));
+    page.on('response', (r) => {
+      if (r.status() >= 400) diag.http.push(`${r.status()} ${r.url()}`);
+    });
+    page.on('requestfailed', (r) => diag.requestFailed.push(`${r.url()} (${r.failure()?.errorText || '?'})`));
+    await page.addInitScript(() => {
+      window.__qaWindowErrors = [];
+      window.addEventListener('error', (e) => {
+        window.__qaWindowErrors.push(`window.error: ${e.message || e.error?.message || e}`);
+      });
+      window.addEventListener('unhandledrejection', (e) => {
+        window.__qaWindowErrors.push(`unhandledrejection: ${e.reason?.stack || e.reason?.message || e.reason}`);
+      });
+    });
+    await page.addInitScript(installSplashRecorder);
+
+    await page.goto('/index.html', { waitUntil: 'domcontentloaded', timeout: 15_000 });
+
+    await page.waitForFunction(() => Boolean(window.__qa?.samples?.some((s) => s.promptVisible)), null, {
+      timeout: 15_000
+    });
+    const convite = page.getByText(/^toque para come[cç]ar$/i).first();
+    await expect(convite, 'convite do splash visivel').toBeVisible();
+    const caixa = await convite.boundingBox();
+    expect(caixa, 'caixa do convite').not.toBeNull();
+    await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+
+    await page.waitForFunction(
+      () => {
+        const vis = (sel) => {
+          for (const el of document.querySelectorAll(sel)) {
+            if (el.hidden) continue;
+            const cs = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            if (cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0) return true;
+          }
+          return false;
+        };
+        return vis('.menu-screen') || vis('[data-action="continue"], .calibration-screen');
+      },
+      null,
+      { timeout: 10_000 }
+    );
+    if (!(await page.locator('.menu-screen').isVisible().catch(() => false))) {
+      const continuar = page.locator('[data-action="continue"]').first();
+      await expect(continuar, 'botao Continuar para o menu (calibracao da 1a execucao)').toBeVisible();
+      await continuar.click();
+      await page.locator('.menu-screen').waitFor({ state: 'visible', timeout: 8_000 });
+    }
+    await page.locator('[data-action="time-trial"]').first().click();
+    await page.locator('.race-screen').waitFor({ state: 'visible', timeout: 8_000 });
+    await page.locator('.pdk-hud').waitFor({ state: 'visible', timeout: 8_000 });
+    await page.waitForTimeout(1200);
+
+    const antes = await estadoDaTela(page);
+    await page.keyboard.down('KeyW');
+    const amostras = [];
+    for (let i = 0; i < 4; i += 1) {
+      await page.waitForTimeout(600);
+      amostras.push({ ms: (i + 1) * 600, ...(await estadoDaTela(page)) });
+    }
+    await page.keyboard.up('KeyW');
+
+    const comVelocidade = amostras.filter((s) => Number(s.hud.speed) > 0);
+    const andou = comVelocidade.length > 0 && diag.pageErrors.length === 0;
+    let evidencia = null;
+    if (!andou) {
+      fs.mkdirSync(EVIDENCIA_DIR, { recursive: true });
+      evidencia = path.join(EVIDENCIA_DIR, 'cockpit-acelerador-falha.png');
+      await page.screenshot({ path: evidencia });
+    }
+    const relatorio = { antes, amostras, andou, evidencia, errosConsole: diag.console.filter((m) => m.type === 'error'), pageErrors: diag.pageErrors, windowErrors: await page.evaluate(() => window.__qaWindowErrors || []) };
+    console.log(`[SMOKE-TECLADO] ${JSON.stringify(relatorio, null, 2)}`);
+    console.log(`[SMOKE-TECLADO] ${andou ? 'CARRO ACELEROU' : 'CARRO NAO SE MOVEU com W segurado'}; captura: ${evidencia || 'nenhuma'}`);
+
+    expect(diag.pageErrors, `erros de pagina: ${JSON.stringify(diag.pageErrors)}`).toEqual([]);
+    expect(relatorio.errosConsole, `console.error: ${JSON.stringify(relatorio.errosConsole)}`).toEqual([]);
+    expect(relatorio.windowErrors, 'window.error/unhandledrejection').toEqual([]);
+    expect(
+      comVelocidade.length,
+      `velocidade do HUD apos segurar W por 2,4 s (antes: ${antes.hud.speed} km/h; amostras: ${amostras.map((s) => `${s.ms}ms=${s.hud.speed}km/h`).join(', ')})`
+    ).toBeGreaterThan(0);
+  });
 });
