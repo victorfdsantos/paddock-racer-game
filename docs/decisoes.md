@@ -27,5 +27,8 @@ Reversível: sim.
 **D7. Conteúdo do pacote de splash.** O kit `volante-gp-splash` é a fonte da arte de abertura e dos ícones; o Designer o integra em `assets/` e `design/` e reconcilia com a paleta `#0B0D12` / `#D6232A` / `#FF3B3B`.
 Reversível: sim.
 
+**D9. Git centralizado no PM (correção de processo).** Em 2026-12-17 vários agentes rodaram `git checkout`/`stash` no mesmo diretório e os commits viraram uma fila só; recuperado movendo `develop` para `1081879`, que contém arte, render, UI, controles e os documentos já revisados. A partir daqui agentes não alteram estado do git; o PM commita por pasta e cuida de branches, merges e tags. Regra escrita em `docs/git-flow.md`.
+Reversível: sim.
+
 **D8. Pista de desenvolvimento.** `data/tracks/teste.json` (oval simples) existe só para a fundação; não entra no menu do jogo.
 Reversível: sim.

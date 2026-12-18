@@ -27,6 +27,15 @@ Siglas de branch por dono: `sim`, `inp`, `ren`, `pista`, `ui`, `rede`, `qa`, `ar
 - Prefixos: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`.
 - Um commit por unidade coerente; nunca commitar `node_modules`, `*.log`, saves locais ou arquivos de sistema.
 
+## Regras de convivência (incidente de 2026-12-17)
+
+Todos os agentes trabalham no mesmo diretório. Vários `git checkout`/`stash` em paralelo misturaram branches e commits. Desde então:
+
+- **Agente não roda comandos git que alteram estado** (`checkout`, `switch`, `stash`, `reset`, `merge`, `rebase`, `cherry-pick`, `commit`, `branch`, `tag`). Só `git status`, `git diff` e `git log` para leitura.
+- Agente escreve e testa seus arquivos na sua pasta; o PM confere, commita por pasta em `develop` e cuida de branches, merges e tags.
+- Quando um agente precisar de isolamento, combina com o PM um `git worktree` próprio antes de começar; nunca reaproveita worktree de outro.
+- Release: `develop` → `staging` (tag `vX.Y.Z-rc.N`) → `main` (tag `vX.Y.Z`), sempre pelo PM.
+
 ## Regras
 
 - Ninguém commita direto em `main`, `staging` ou `develop` sem o PM pedir.

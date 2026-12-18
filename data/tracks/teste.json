@@ -1,0 +1,15 @@
+{
+  "id": "teste",
+  "approximate": true,
+  "development": true,
+  "centerline": [[160,0],[147,57],[113,100],[57,147],[0,160],[-57,147],[-113,100],[-147,57],[-160,0],[-147,-57],[-113,-100],[-57,-147],[0,-160],[57,-147],[113,-100],[147,-57]],
+  "width": [[0,9999,14]],
+  "kerbs": [{"side":"inner","from":12,"to":28,"width":1.2},{"side":"outer","from":190,"to":215,"width":1.2}],
+  "runoff": [{"from":0,"to":9999,"surface":"grass","width":18}],
+  "walls": [{"from":0,"to":9999,"distance":24}],
+  "sectors": [140,280],
+  "startLine": {"index":0,"grid":[{"x":150,"y":-6,"heading":1.57},{"x":150,"y":-12,"heading":1.57},{"x":135,"y":-6,"heading":1.57},{"x":135,"y":-12,"heading":1.57},{"x":120,"y":-6,"heading":1.57},{"x":120,"y":-12,"heading":1.57},{"x":105,"y":-6,"heading":1.57},{"x":105,"y":-12,"heading":1.57},{"x":90,"y":-6,"heading":1.57},{"x":90,"y":-12,"heading":1.57}]},
+  "checkpoints": [{"index":80,"x":0,"y":160,"heading":3.14},{"index":160,"x":-160,"y":0,"heading":-1.57},{"index":240,"x":0,"y":-160,"heading":0}],
+  "elevation": [0],
+  "pitLane": {"points":[[160,-10],[140,-18],[100,-18]],"width":4}
+}
