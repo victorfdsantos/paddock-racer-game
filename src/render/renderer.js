@@ -12,7 +12,7 @@ export function showWebglError({ canvas, bus }) {
   const parent = canvas?.parentElement;
   if (parent) {
     const msg = document.createElement('div');
-    msg.className = 'vgp-webgl-error';
+    msg.className = 'pdk-webgl-error';
     msg.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0B0D12;color:#F2F4F8;padding:24px;text-align:center;font-family:system-ui,sans-serif;';
     msg.textContent = 'Não foi possível iniciar o WebGL neste dispositivo. Verifique se a aceleração de hardware está ativa.';
     parent.appendChild(msg);

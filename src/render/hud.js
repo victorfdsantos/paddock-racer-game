@@ -25,7 +25,7 @@ export function createHud({ container, debug = false } = {}) {
   }
 
   const root = document.createElement('div');
-  root.className = 'vgp-hud';
+  root.className = 'pdk-hud';
   root.style.cssText = 'position:absolute;inset:0;pointer-events:none;font-family:system-ui,sans-serif;color:#F2F4F8;user-select:none;';
 
   root.innerHTML = `
