@@ -92,7 +92,7 @@ function getWidthAt(track, idx) {
   return 14;
 }
 
-function buildRibbonGeometry(points, widths, yOffset = 0.01) {
+export function buildRibbonGeometry(points, widths, yOffset = 0.01) {
   const n = points.length;
   const positions = [];
   const uvs = [];
@@ -121,8 +121,8 @@ function buildRibbonGeometry(points, widths, yOffset = 0.01) {
 
     if (i < n) {
       const base = i * 2;
-      indices.push(base, base + 1, base + 2);
-      indices.push(base + 1, base + 3, base + 2);
+      indices.push(base, base + 2, base + 1);
+      indices.push(base + 1, base + 2, base + 3);
     }
   }
 

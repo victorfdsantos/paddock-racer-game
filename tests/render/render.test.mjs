@@ -8,6 +8,7 @@ import {
 } from '../../src/render/camera.js';
 import { computeGear, formatTimeMs } from '../../src/render/hud.js';
 import { showWebglError } from '../../src/render/renderer.js';
+import { buildRibbonGeometry } from '../../src/render/track-mesh.js';
 
 test('interpolateCarState interpolates position and shortest heading angle', () => {
   const prev = { x: 0, y: 10, heading: Math.PI - 0.1, speed: 20 };
@@ -56,4 +57,19 @@ test('showWebglError emits ui:error with code webgl', () => {
   const bus = { emit: (name, payload) => events.push({ name, payload }) };
   showWebglError({ canvas: null, bus });
   assert.deepEqual(events, [{ name: 'ui:error', payload: { code: 'webgl' } }]);
+});
+
+test('buildRibbonGeometry produces upward-facing normals (y > 0)', () => {
+  const pts = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 10, y: 10 },
+    { x: 0, y: 10 },
+  ];
+  const geo = buildRibbonGeometry(pts, [14, 14, 14, 14], 0.04);
+  const normals = geo.getAttribute('normal');
+  assert.ok(normals.count > 0);
+  for (let i = 0; i < normals.count; i++) {
+    assert.ok(normals.getY(i) > 0.9, `expected normal y > 0.9, got ${normals.getY(i)}`);
+  }
 });
