@@ -1,9 +1,10 @@
-# Volante GP — Identidade Visual e Kit de Splash/Ícones
+# Paddock — Identidade Visual e Kit de Splash/Ícones
 
-Arte oficial da marca, splash e ícones PWA do **Volante GP**, integrada a partir do pacote `volante-gp-splash`.
+Arte oficial da marca, splash e ícones PWA do **Paddock**, integrada e atualizada para o logotipo **PADDOCK**.
 
 - **Paleta:** fundo `#0B0D12`, vermelho `#D6232A`, luz acesa `#FF3B3B`.
 - **Originalidade (A12):** 100% original, visão única de cockpit, sem marcas, logos ou patrocinadores reais.
+- **Rasterização:** gerada com `Microsoft Edge Headless` (`--headless=new --screenshot`) e `Pillow (PIL)` para verificação/ajuste exato de dimensões.
 - **Tipografia:** o texto do logo está convertido em curvas nos SVGs (não depende de fonte). As fontes de interface (`Orbitron` e `Barlow Condensed`) não acompanham este kit e seguem como pendência.
 
 ---
@@ -37,8 +38,8 @@ Arte oficial da marca, splash e ícones PWA do **Volante GP**, integrada a parti
 
 ```json
 {
-  "name": "Volante GP",
-  "short_name": "Volante GP",
+  "name": "Paddock",
+  "short_name": "Paddock",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#0B0D12",
