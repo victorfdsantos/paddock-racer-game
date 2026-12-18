@@ -1,0 +1,31 @@
+# Decisões do projeto
+
+Formato: data — decisão — motivo — reversível?
+
+## 2026-12-17
+
+**D1. Repositório e git flow.** O projeto passa a viver em `https://github.com/victorfdsantos/paddock-racer-game` com `main` (produção), `staging` (homologação) e `develop` (integração). Trabalho em `feature/<pasta>-<tema>` a partir de `develop`; entrega `develop → staging → main` com tag na `main`. Detalhes em `docs/git-flow.md`.
+Motivo: pedido do usuário; permite testar no celular antes de publicar.
+Reversível: sim (troca de política de branch).
+
+**D2. Visão do jogo: cockpit 3D.** A câmera é de dentro do carro (halo, bico e rodas dianteiras à vista), em three.js. A especificação (seção 3) ainda descreve Canvas 2D visto de cima, mas o pacote de arte entregue pelo usuário (`volante-gp-splash`, LEIA-ME: "visão única de câmera: cockpit") e as especificações de time já fixam cockpit 3D.
+Motivo: o material mais recente do próprio usuário define cockpit; refazer a arte depois custaria mais.
+Reversível: não (muda a pilha de render). O usuário pode vetar agora; a interface `renderer` em `docs/contratos.md` isola a troca.
+
+**D3. Nome público "Volante GP".** Mantido o nome de trabalho do pacote de arte e da especificação, até o usuário definir o definitivo. O repositório e o projeto interno seguem "Paddock".
+Reversível: sim (texto e logo).
+
+**D4. Equipes renomeadas.** As 5 equipes mantêm cores e atributos, mas recebem nomes 100% originais propostos pelo dono de pista e dados; os nomes da especificação (Ariferra, McRenla, Desmerce, Bluebull, Wallaces) soam como trocadilhos de equipes reais e reprovariam A12.
+Reversível: sim (edição de `teams.json`).
+
+**D5. Sem backend, hospedagem estática.** GitHub Pages servindo `main`. Enquanto não houver Pages configurado, o preview é local. Sem TURN na V1 (conforme especificação).
+Reversível: sim.
+
+**D6. Versão por marco.** 0.1 fundação, 0.2 Intermares, 0.3 volante, 0.4 corrida solo, 0.5 multiplayer, 1.0 acabamento; tag `vX.Y.Z` na `main` e `vX.Y.Z-rc.N` na `staging` (ver `docs/git-flow.md`).
+Reversível: sim.
+
+**D7. Conteúdo do pacote de splash.** O kit `volante-gp-splash` é a fonte da arte de abertura e dos ícones; o Designer o integra em `assets/` e `design/` e reconcilia com a paleta `#0B0D12` / `#D6232A` / `#FF3B3B`.
+Reversível: sim.
+
+**D8. Pista de desenvolvimento.** `data/tracks/teste.json` (oval simples) existe só para a fundação; não entra no menu do jogo.
+Reversível: sim.
