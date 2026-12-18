@@ -114,7 +114,7 @@ export function createInput(options = {}) {
   let unlistenTouch = () => {};
   let destroyed = false;
 
-  if (mode === 'keyboard' || mode === 'auto') {
+  if (mode === 'keyboard' || mode === 'auto' || mode === 'touch') {
     unlistenKeys = bindKeyboard(options.target, keys);
   }
 
@@ -131,7 +131,7 @@ export function createInput(options = {}) {
     const keyThrottle = keys.throttle ? 1 : 0;
     const keyBrake = keys.brake ? 1 : 0;
     return {
-      throttle: auto ? 1 : clamp(Math.max(pedals.throttle, keyThrottle), 0, 1),
+      throttle: auto && pedals.brake <= 0 ? 1 : clamp(Math.max(pedals.throttle, keyThrottle), 0, 1),
       brake: clamp(Math.max(pedals.brake, keyBrake), 0, 1),
     };
   }
@@ -146,16 +146,15 @@ export function createInput(options = {}) {
     /** Liga pedais no container. Teclado puro não mexe no DOM. */
     attach(container) {
       if (destroyed) return;
-      if (mode === 'touch' || (tiltWanted && !sensorOk)) {
-        unlistenTouch = mountPedals(container, pedals, settings);
-      }
+      const wantsPedals = mode === 'touch' || mode === 'auto' || (tiltWanted && !sensorOk);
+      if (wantsPedals) unlistenTouch = mountPedals(container, pedals, settings);
     },
     sample() {
       const t = now();
       const dt = Math.max(0, (t - lastSampleMs) / 1000);
       lastSampleMs = t;
       let steer = 0;
-      if (mode === 'keyboard' || mode === 'auto') {
+      if (mode === 'keyboard' || mode === 'auto' || mode === 'touch') {
         steer = keys.steer;
       } else if (sensorOk) {
         // M3 lê o acelerômetro. No M1 o sensor presente ainda não move o carro.
@@ -173,7 +172,7 @@ export function createInput(options = {}) {
     },
     /** Valor para o ícone do volante no HUD. Só leitura. */
     visualSteer() {
-      if (mode === 'keyboard' || mode === 'auto') return clamp(keys.steer, -1, 1);
+      if (mode === 'keyboard' || mode === 'auto' || mode === 'touch') return clamp(keys.steer, -1, 1);
       return clamp(steerState.steer, -1, 1);
     },
     destroy() {
@@ -252,7 +251,7 @@ export function syncPedalsFromPointers(pedals, width, height, options) {
   let throttle = 0;
   let brake = 0;
   for (const point of pedals.pointers.values()) {
-    const zone = pedalFromPoint(point.x, point.y, width, height, options);
+    const zone = point.zone || pedalFromPoint(point.x, point.y, width, height, options);
     if (zone === 'throttle') throttle = 1;
     if (zone === 'brake') brake = 1;
   }
@@ -260,45 +259,117 @@ export function syncPedalsFromPointers(pedals, width, height, options) {
   pedals.brake = brake;
 }
 
-function mountPedals(container, pedals, settings) {
-  if (!container || typeof container.addEventListener !== 'function') return () => {};
-  const margin = settings.pedalMargin ?? 24;
-  const options = { margin, leftHanded: Boolean(settings.leftHanded) };
-  container.style.touchAction = 'none';
-  container.style.userSelect = 'none';
-  container.style.webkitUserSelect = 'none';
+/** Segura ou solta um pedal por ponteiro. Vários dedos ao mesmo tempo. */
+export function holdPedal(pedals, zone, pointerId, held) {
+  const id = `${zone}:${pointerId}`;
+  if (held) pedals.pointers.set(id, { zone });
+  else pedals.pointers.delete(id);
+  syncPedalsFromPointers(pedals, 0, 0, {});
+}
 
-  const size = () => ({
-    width: container.clientWidth || container.offsetWidth || 0,
-    height: container.clientHeight || container.offsetHeight || 0,
+const PEDAL_LOOK = {
+  brake: { label: 'Freio', color: '#c62828', side: 'left' },
+  throttle: { label: 'Acelerar', color: '#2e7d32', side: 'right' },
+};
+
+/** Descrição dos dois pedais visíveis. Canhoto troca os lados. */
+export function pedalLayout(options = {}) {
+  const leftHanded = Boolean(options.leftHanded);
+  return ['brake', 'throttle'].map((zone) => {
+    const look = PEDAL_LOOK[zone];
+    const visualSide = leftHanded
+      ? (look.side === 'left' ? 'right' : 'left')
+      : look.side;
+    return { zone, label: look.label, color: look.color, side: visualSide };
   });
+}
 
-  const place = (event) => {
-    const rect = container.getBoundingClientRect?.() ?? { left: 0, top: 0 };
-    pedals.pointers.set(event.pointerId, {
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
-    });
-    const box = size();
-    syncPedalsFromPointers(pedals, box.width, box.height, options);
-  };
-  const drop = (event) => {
-    pedals.pointers.delete(event.pointerId);
-    const box = size();
-    syncPedalsFromPointers(pedals, box.width, box.height, options);
-  };
+function paintPressed(button, held) {
+  button.dataset.pressed = held ? '1' : '0';
+  button.style.transform = held ? 'scale(0.94)' : 'scale(1)';
+  button.style.filter = held ? 'brightness(1.35)' : 'none';
+}
 
-  container.addEventListener('pointerdown', place);
-  container.addEventListener('pointermove', place);
-  container.addEventListener('pointerup', drop);
-  container.addEventListener('pointercancel', drop);
+function mountPedals(container, pedals, settings) {
+  const doc = container?.ownerDocument || globalThis.document;
+  if (!container || !doc?.createElement) return () => {};
+  const margin = settings.pedalMargin ?? 24;
+  const buttons = [];
+
+  const layer = doc.createElement('div');
+  layer.setAttribute('data-pedals', 'paddock');
+  layer.style.cssText = [
+    'position:absolute',
+    'inset:0',
+    'z-index:20',
+    'pointer-events:none',
+    'user-select:none',
+    '-webkit-user-select:none',
+  ].join(';');
+
+  for (const pedal of pedalLayout(settings)) {
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.textContent = pedal.label;
+    button.setAttribute('data-pedal', pedal.zone);
+    button.setAttribute('aria-label', pedal.label);
+    button.style.cssText = [
+      'position:absolute',
+      'bottom:' + margin + 'px',
+      pedal.side + ':' + margin + 'px',
+      'width:112px',
+      'height:112px',
+      'border-radius:56px',
+      'border:0',
+      'pointer-events:auto',
+      'touch-action:none',
+      'color:#fff',
+      'font:700 16px sans-serif',
+      'background:' + pedal.color,
+      'box-shadow:0 6px 16px rgba(0,0,0,.35)',
+    ].join(';');
+
+    const down = (event) => {
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      button.setPointerCapture?.(event.pointerId);
+      holdPedal(pedals, pedal.zone, event.pointerId, true);
+      paintPressed(button, true);
+    };
+    const up = (event) => {
+      holdPedal(pedals, pedal.zone, event.pointerId, false);
+      const still = [...pedals.pointers.values()].some((point) => point.zone === pedal.zone);
+      paintPressed(button, still);
+    };
+    button.addEventListener('pointerdown', down);
+    button.addEventListener('pointerup', up);
+    button.addEventListener('pointercancel', up);
+    button.addEventListener('lostpointercapture', up);
+    layer.appendChild(button);
+    buttons.push({ button, down, up });
+  }
+
+  if (getComputedStyleSafe(container) === 'static') container.style.position = 'relative';
+  container.appendChild(layer);
+
   return () => {
-    container.removeEventListener('pointerdown', place);
-    container.removeEventListener('pointermove', place);
-    container.removeEventListener('pointerup', drop);
-    container.removeEventListener('pointercancel', drop);
+    for (const item of buttons) {
+      item.button.removeEventListener('pointerdown', item.down);
+      item.button.removeEventListener('pointerup', item.up);
+      item.button.removeEventListener('pointercancel', item.up);
+      item.button.removeEventListener('lostpointercapture', item.up);
+    }
+    layer.remove?.();
     pedals.pointers.clear();
     pedals.throttle = 0;
     pedals.brake = 0;
   };
+}
+
+function getComputedStyleSafe(element) {
+  try {
+    return element.ownerDocument?.defaultView?.getComputedStyle?.(element)?.position;
+  } catch {
+    return '';
+  }
 }

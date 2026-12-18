@@ -5,6 +5,7 @@ import { buildTrack } from '../../src/track/track-loader.js';
 import { buildMinimap } from '../../src/track/minimap.js';
 
 const json = JSON.parse(await readFile(new URL('../../data/tracks/teste.json', import.meta.url), 'utf8'));
+const intermares = JSON.parse(await readFile(new URL('../../data/tracks/intermares.json', import.meta.url), 'utf8'));
 
 test('spline fechada, reamostrada regularmente e minimapa normalizado', () => {
   const track = buildTrack(json);
@@ -49,4 +50,14 @@ test('locate identifica asfalto, zebras, grama, brita e muro', () => {
   const wallPoint = pointAt(p.width / 2 + 25);
   assert.equal(track.locate(wallPoint.x, wallPoint.y).surface, 'wall');
   assert.equal(track.locate(1e6, 1e6).onTrack, false);
+});
+
+test('Intermares localiza grid no asfalto e expõe minimapa da mesma spline', () => {
+  const track = buildTrack(intermares);
+  assert.equal(track.id, 'intermares');
+  assert.equal(track.approximate, true);
+  assert.ok(Math.abs(track.length - 4309) / 4309 <= 0.03);
+  for (const point of intermares.startLine.grid) assert.equal(track.locate(point.x, point.y).surface, 'asphalt');
+  const map = buildMinimap(track);
+  assert.ok(map.length > 100 && map.length <= 120);
 });

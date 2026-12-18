@@ -9,8 +9,8 @@ export function createMenuScreen({ router, version = '0.1.0' }) {
           </header>
 
           <nav class="menu-actions" aria-label="Menu principal">
-            <button type="button" class="btn btn-primary" data-action="time-trial">
-              Contra o relógio
+            <button type="button" class="btn btn-primary" data-action="race">
+              Corrida
             </button>
             <button type="button" class="btn" data-action="multiplayer" disabled aria-disabled="true">
               Dois jogadores <span class="badge">em breve</span>
@@ -27,8 +27,8 @@ export function createMenuScreen({ router, version = '0.1.0' }) {
         </div>
       `;
 
-      container.querySelector('[data-action="time-trial"]')?.addEventListener('click', () => {
-        router.go('race', { mode: 'time-trial' });
+      container.querySelector('[data-action="race"]')?.addEventListener('click', () => {
+        router.go('race', { mode: 'race' });
       });
 
       container.querySelector('[data-action="settings"]')?.addEventListener('click', () => {

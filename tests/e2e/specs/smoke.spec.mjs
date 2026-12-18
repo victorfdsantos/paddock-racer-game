@@ -1,6 +1,5 @@
 // Smoke test de integracao da fundacao (M1):
-// splash -> menu -> "Contra o relogio" -> a tela de corrida sobe com
-// renderer + sim + input + pista de teste (data/tracks/teste.json)?
+// splash -> menu -> "Corrida" -> cockpit sobe com render + sim + input + Intermares
 // Coleta erros de console/pagina/rede; se subir, salva a captura em
 // docs/qa/evidencias/cockpit-prototipo.png. Nao altera codigo do jogo.
 import { test, expect } from '@playwright/test';
@@ -201,9 +200,9 @@ test.describe('Smoke da fundacao (M1) - cockpit em Contra o relogio', () => {
     }
     console.log(`[SMOKE] rota apos o splash: ${rota} -> menu`);
 
-    // 3) Menu -> Contra o relogio.
-    const botaoContra = page.locator('[data-action="time-trial"]').first();
-    await expect(botaoContra, 'botao Contra o relogio no menu').toBeVisible();
+    // 3) Menu -> Corrida com grid completo.
+    const botaoContra = page.locator('[data-action="race"]').first();
+    await expect(botaoContra, 'botao Corrida no menu').toBeVisible();
     await botaoContra.click();
 
     // 4) A tela da corrida deve montar; os modulos carregam de forma assincrona.
@@ -221,6 +220,7 @@ test.describe('Smoke da fundacao (M1) - cockpit em Contra o relogio', () => {
     const t1 = await estadoDaTela(page);
     await page.waitForTimeout(2000);
     const t2 = await estadoDaTela(page);
+    const gridCars = await page.evaluate(() => window.__paddockSimulation?.state?.().cars?.length ?? null).catch(() => null);
 
     const subiu =
       t2.raceScreen &&
@@ -335,7 +335,7 @@ test.describe('Smoke da fundacao (M1) - cockpit em Contra o relogio', () => {
       await continuar.click();
       await page.locator('.menu-screen').waitFor({ state: 'visible', timeout: 8_000 });
     }
-    await page.locator('[data-action="time-trial"]').first().click();
+    await page.locator('[data-action="race"]').first().click();
     await page.locator('.race-screen').waitFor({ state: 'visible', timeout: 8_000 });
     await page.locator('.pdk-hud').waitFor({ state: 'visible', timeout: 8_000 });
     await page.waitForTimeout(1200);

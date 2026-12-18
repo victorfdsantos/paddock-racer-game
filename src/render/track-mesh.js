@@ -236,5 +236,56 @@ export function createTrackMesh(trackInput) {
   startMesh.rotation.y = sAngle;
   group.add(startMesh);
 
+  // Pórtico de largada sobre a linha
+  const gantryMat = new THREE.MeshStandardMaterial({ color: '#1A1E26', roughness: 0.5, metalness: 0.4 });
+  const gantrySpan = (widths[startIdx % n] || 14) + 2;
+  const gantryGroup = new THREE.Group();
+  gantryGroup.position.set(sx0, 0, -sy0);
+  gantryGroup.rotation.y = sAngle;
+  for (const side of [-1, 1]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.2, 0.45), gantryMat);
+    post.position.set(0, 2.6, side * (gantrySpan * 0.5));
+    gantryGroup.add(post);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.9, gantrySpan + 0.5), gantryMat);
+  beam.position.set(0, 5.0, 0);
+  gantryGroup.add(beam);
+  const lightRedMat = new THREE.MeshBasicMaterial({ color: '#FF3B3B' });
+  for (let i = -2; i <= 2; i++) {
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), lightRedMat);
+    light.position.set(-0.42, 4.95, i * 0.75);
+    gantryGroup.add(light);
+  }
+  group.add(gantryGroup);
+
+  // Árvores e arquibancadas simples ao redor da pista
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#4A3728', roughness: 0.9 });
+  const foliageMat = new THREE.MeshStandardMaterial({ color: '#1E5628', roughness: 0.85 });
+  const standMat = new THREE.MeshStandardMaterial({ color: '#394150', roughness: 0.7 });
+  const envStep = Math.max(1, Math.floor(n / 20));
+  for (let i = 0; i < n; i += envStep) {
+    const [cx, cy] = getXY(points[i]);
+    const [nx0, ny0] = getXY(points[(i + 1) % n]);
+    const dx = nx0 - cx;
+    const dy = ny0 - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const nz = -dx / len;
+    const dist = widths[i] * 0.5 + wallDist + 14;
+    if (i % (envStep * 4) === 0) {
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(12, 4.5, 5), standMat);
+      stand.position.set(cx + nx * (dist + 4), 2.25, -cy + nz * (dist + 4));
+      stand.rotation.y = Math.atan2(dy, dx);
+      group.add(stand);
+    } else {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.2, 6), trunkMat);
+      trunk.position.set(cx + nx * dist, 1.1, -cy + nz * dist);
+      group.add(trunk);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.8, 4.2, 7), foliageMat);
+      crown.position.set(cx + nx * dist, 3.8, -cy + nz * dist);
+      group.add(crown);
+    }
+  }
+
   return group;
 }

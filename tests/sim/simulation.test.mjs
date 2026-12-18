@@ -5,6 +5,7 @@ import { createSimulation } from '../../src/sim/race.js';
 import { advanceCar } from '../../src/sim/physics.js';
 import { createLoop } from '../../src/core/loop.js';
 import { createBus } from '../../src/core/events.js';
+import { buildTrack } from '../../src/track/track-loader.js';
 
 const physics = JSON.parse(await readFile(new URL('../../data/physics.json', import.meta.url), 'utf8'));
 
@@ -131,4 +132,44 @@ test('muro reduz 60% da velocidade, reflete direção e emite car:wall', () => {
   assert.ok(car.vx < 0);
   assert.ok(Math.abs(car.speed - 8) < 0.001);
   assert.deepEqual(hits, [{ carId: 'p1', speedBefore: 20 }]);
+});
+
+test('grade cria dez carros incluindo IA e publica classificação para o HUD', async () => {
+  const raw = JSON.parse(await readFile(new URL('../../data/tracks/teste.json', import.meta.url), 'utf8'));
+  const track = buildTrack(raw);
+  const sim = createSimulation({ track, teams: JSON.parse(await readFile(new URL('../../data/teams.json', import.meta.url), 'utf8')), physics, participants: [{ id: 'jogador', name: 'Você', teamId: 'soluma', seat: 1, isLocal: true, getInput: () => ({ throttle: 1 }) }] });
+  const state = sim.state();
+  assert.equal(state.cars.length, 10);
+  assert.equal(state.race.totalCars, 10);
+  sim.step();
+  const after = sim.state();
+  assert.equal(after.race.classification.length, 10);
+  assert.equal(after.cars.find((car) => car.id === 'jogador').position, 1);
+  assert.ok(after.cars.some((car) => car.isAI));
+  assert.equal(typeof after.race.classification[0].teamName, 'string');
+  assert.equal(after.race.classification[0].totalLaps, physics.race.lapsDefault);
+});
+
+test('cruza setores em ordem, cronometra voltas e expõe gaps, S1/S2/S3 e melhor volta', () => {
+  const points = Array.from({ length: 12 }, (_, index) => ({ x: Math.cos(index * Math.PI / 6) * 30, y: Math.sin(index * Math.PI / 6) * 30, progress: index * 10, normal: { x: 0, y: 0 } }));
+  let index = 0;
+  const track = {
+    samples: points, length: 120,
+    sectors: [3, 6],
+    startLine: { index: 0, grid: [{ x: points[0].x, y: points[0].y, heading: Math.PI / 2 }] },
+    checkpoints: [{ index: 3 }, { index: 6 }, { index: 9 }],
+    locate: () => ({ index, progress: index * 10, surface: 'asphalt', onTrack: true }),
+  };
+  const sim = createSimulation({ track, physics, laps: 1, participants: [{ id: 'p1', name: 'Piloto', teamId: 'x', seat: 1, isLocal: true, getInput: () => ({ throttle: 1 }) }] });
+  for (const next of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0]) {
+    index = next;
+    sim.step();
+  }
+  const car = sim.state().cars[0];
+  assert.deepEqual(car.sectors.map((value) => value !== null), [true, true, true]);
+  assert.ok(car.lastLapMs > 0);
+  assert.equal(car.bestLapMs, car.lastLapMs);
+  assert.equal(car.finished, true);
+  assert.equal(sim.state().race.fastestLap.carId, 'p1');
+  assert.equal(sim.state().race.classification[0].gapToLeaderMs, 0);
 });

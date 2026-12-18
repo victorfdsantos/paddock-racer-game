@@ -52,3 +52,25 @@ test('oval de desenvolvimento valida esquema, comprimento, largura, setores e ch
     assert.ok(Math.abs(location.lateral) < 7, `lateral ${location.lateral.toFixed(2)} m fora da meia largura`);
   }
 });
+
+test('Intermares aproximada valida comprimento, estrutura e alinhamento das referências', async () => {
+  const json = await readJson('../../data/tracks/intermares.json');
+  assert.equal(json.id, 'intermares');
+  assert.equal(json.approximate, true);
+  const track = buildTrack(json);
+  assert.ok(Math.abs(track.length - 4309) / 4309 <= 0.03);
+  assert.ok(json.width.every(([, , w]) => w >= 12));
+  assert.equal(json.sectors.length, 2);
+  assert.equal(json.startLine.grid.length, 10);
+  for (const point of [json.startLine, ...json.checkpoints]) {
+    const sample = track.samples[point.index];
+    assert.ok(Math.hypot(sample.x - point.x, sample.y - point.y) < 1, `índice ${point.index} desalinhado`);
+    assert.ok(Math.abs(Math.atan2(Math.sin(sample.heading - point.heading), Math.cos(sample.heading - point.heading))) < 0.02);
+  }
+  for (const index of json.sectors) assert.ok(index > 0 && index < track.samples.length);
+  for (const point of json.startLine.grid) {
+    const at = track.locate(point.x, point.y);
+    assert.equal(at.surface, 'asphalt');
+    assert.ok(Math.abs(at.lateral) < 7);
+  }
+});

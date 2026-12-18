@@ -113,6 +113,11 @@ export function createRenderer({ canvas, bus, teams = [], track = null, input = 
 
         mesh.position.set(interp.x || 0, 0, -(interp.y || 0));
         mesh.rotation.y = interp.heading || 0;
+        if (mesh.userData.steeringWheel) {
+          mesh.userData.steeringWheel.rotation.x = -(interp.steer || 0) * 0.85;
+        }
+        for (const wheel of mesh.userData.frontWheels || []) wheel.rotation.y = (interp.wheelAngle || 0) * 0.7;
+        for (const wheel of mesh.userData.wheels || []) wheel.rotation.z = (wheel.rotation.z + (interp.speed || 0) * (alpha || 1) / 0.34) % (Math.PI * 2);
 
         if (interp.id === localCarId || interp.id === curState.localCarId) {
           localCarInterp = interp;

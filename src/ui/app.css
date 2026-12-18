@@ -250,6 +250,8 @@ html, body, #app {
 }
 
 .race-canvas {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   display: block;
@@ -258,7 +260,18 @@ html, body, #app {
 .race-hud {
   position: absolute;
   inset: 0;
+  z-index: 10;
   pointer-events: none;
+}
+
+.race-hud button,
+.race-hud [data-pedal],
+.race-hud .pedal,
+.race-hud .touch-pedals,
+.race-hud .touch-controls {
+  pointer-events: auto;
+  position: relative;
+  z-index: 15;
 }
 
 .race-topbar {

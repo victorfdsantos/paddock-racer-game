@@ -6,6 +6,8 @@
 
 export {
   pedalFromPoint,
+  pedalLayout,
+  holdPedal,
   syncPedalsFromPointers,
   createPedalState,
 } from './steering.js';

@@ -136,7 +136,9 @@ const TEXT_EXT = new Set([
   '.xml', '.md', '.csv', '.ts', '.map'
 ]);
 const RASTER_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.bmp', '.avif']);
-const SKIP_DIRS = new Set(['.git', 'node_modules']);
+// Design exports may bundle runtime helpers that are not part of the app and
+// are never served. Keep source assets in the identity scan, skip archived vendor runtimes.
+const SKIP_DIRS = new Set(['.git', 'node_modules', '_runtime']);
 
 function normalize(s) {
   return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

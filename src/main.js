@@ -68,7 +68,7 @@ async function bootstrap() {
       loadJSON('./data/teams.json').catch(() => null),
       loadJSON('./data/physics.json').catch(() => null)
     ]);
-    const trackReady = loadJSON('./data/tracks/teste.json').catch(() => null);
+    const trackReady = loadJSON('./data/tracks/intermares.json').catch(() => loadJSON('./data/tracks/teste.json').catch(() => null));
     const carReady = Promise.resolve();
     const audioReady = Promise.resolve();
     return [fontsReady, jsonReady, trackReady, carReady, audioReady];
@@ -90,25 +90,39 @@ async function bootstrap() {
       return () => {};
     }
 
-    const [teams, physics, track] = await Promise.all([
+    const [teams, physics] = await Promise.all([
       loadJSON('./data/teams.json'),
-      loadJSON('./data/physics.json'),
-      trackMod?.loadTrack ? trackMod.loadTrack('./data/tracks/teste.json') : loadJSON('./data/tracks/teste.json')
+      loadJSON('./data/physics.json')
     ]);
+    const loadTrackFn = trackMod?.loadTrack
+      ? (url) => trackMod.loadTrack(url)
+      : (url) => loadJSON(url);
+    const track = await loadTrackFn('./data/tracks/intermares.json').catch(() =>
+      loadTrackFn('./data/tracks/teste.json')
+    );
 
     const teamId = save.lastTeamId || teams?.[0]?.id || 'equipe_1';
-    const input = inputMod.createInput({ bus, mode: 'keyboard', target: window });
+    const input = inputMod.createInput({ bus, mode: 'touch', settings: save.settings, target: window });
+    input.attach?.(hud);
+    const participants = [{ id: 'p1', teamId, seat: 1, isLocal: true, getInput: () => input.sample() }];
+    let botIdx = 1;
+    for (const t of teams || []) {
+      for (const seat of [1, 2]) {
+        if (t.id === teamId && seat === 1) continue;
+        participants.push({ id: `b${botIdx++}`, teamId: t.id, seat, isLocal: false });
+      }
+    }
+
     const sim = simMod.createSimulation({
       track,
       teams,
       physics,
-      participants: [{ id: 'p1', teamId, seat: 1, isLocal: true, getInput: () => input.sample() }],
+      participants,
       seed: Date.now() & 0xffff,
       laps: physics?.race?.lapsDefault ?? 3
     });
 
-    const renderer = renderMod.createRenderer({ canvas, bus, teams, track });
-    input.attach?.(hud);
+    const renderer = renderMod.createRenderer({ canvas, bus, teams, track, input, debug: save.settings.debug });
     renderer.attachHud?.(hud);
     renderer.setLocalCarId?.('p1');
 
