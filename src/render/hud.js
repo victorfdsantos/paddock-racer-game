@@ -82,7 +82,9 @@ export function createHud({ container, debug = false } = {}) {
     miniCtx.clearRect(0, 0, w, h);
 
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const [x, y] of pts) {
+    for (const pt of pts) {
+      const x = Array.isArray(pt) ? pt[0] : pt.x;
+      const y = Array.isArray(pt) ? pt[1] : pt.y;
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
@@ -95,7 +97,9 @@ export function createHud({ container, debug = false } = {}) {
     miniCtx.strokeStyle = '#6C7382';
     miniCtx.lineWidth = 2.5;
     miniCtx.beginPath();
-    pts.forEach(([x, y], i) => {
+    pts.forEach((pt, i) => {
+      const x = Array.isArray(pt) ? pt[0] : pt.x;
+      const y = Array.isArray(pt) ? pt[1] : pt.y;
       const [px, py] = toPx(x, y);
       if (i === 0) miniCtx.moveTo(px, py);
       else miniCtx.lineTo(px, py);

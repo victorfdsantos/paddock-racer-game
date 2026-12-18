@@ -74,7 +74,14 @@ export function buildFallbackOvalTrack(segments = 80, rx = 180, ry = 100) {
   };
 }
 
+function getXY(pt) {
+  if (Array.isArray(pt)) return [Number(pt[0]) || 0, Number(pt[1]) || 0];
+  return [Number(pt?.x) || 0, Number(pt?.y) || 0];
+}
+
 function getWidthAt(track, idx) {
+  const sampleW = track.samples?.[idx]?.width;
+  if (typeof sampleW === 'number' && Number.isFinite(sampleW)) return sampleW;
   if (typeof track.width === 'number') return track.width;
   if (Array.isArray(track.width)) {
     for (const [s0, s1, w] of track.width) {
@@ -92,20 +99,19 @@ function buildRibbonGeometry(points, widths, yOffset = 0.01) {
   const indices = [];
 
   for (let i = 0; i <= n; i++) {
-    const curr = points[i % n];
-    const next = points[(i + 1) % n];
-    const prev = points[(i - 1 + n) % n];
+    const [cx, cy] = getXY(points[i % n]);
+    const [nx0, ny0] = getXY(points[(i + 1) % n]);
+    const [px0, py0] = getXY(points[(i - 1 + n) % n]);
 
-    const dx = next[0] - prev[0];
-    const dy = next[1] - prev[1];
+    const dx = nx0 - px0;
+    const dy = ny0 - py0;
     const len = Math.hypot(dx, dy) || 1;
     // Normal perpendicular no plano (x, z = -y)
     const nx = -dy / len;
     const nz = -dx / len;
 
     const halfW = (widths[i % n] || 14) * 0.5;
-    const cx = curr[0];
-    const cz = -curr[1];
+    const cz = -cy;
 
     positions.push(cx - nx * halfW, yOffset, cz - nz * halfW);
     positions.push(cx + nx * halfW, yOffset, cz + nz * halfW);
@@ -142,27 +148,37 @@ export function createTrackMesh(trackInput) {
 
   const group = new THREE.Group();
 
-  // Grama base
+  // Grama base (abaixo das faixas para evitar z-fighting em software WebGL)
   const grassMat = new THREE.MeshStandardMaterial({ color: '#244A28', roughness: 0.95 });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), grassMat);
   ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.08;
   ground.receiveShadow = true;
   group.add(ground);
 
   // Área de escape / brita (faixa mais larga sob o asfalto)
   const gravelWidths = widths.map((w) => w + 10);
-  const gravelGeo = buildRibbonGeometry(points, gravelWidths, 0.005);
-  const gravelMat = new THREE.MeshStandardMaterial({ color: '#6E6659', roughness: 0.95 });
+  const gravelGeo = buildRibbonGeometry(points, gravelWidths, 0.0);
+  const gravelMat = new THREE.MeshStandardMaterial({
+    color: '#6E6659',
+    roughness: 0.95,
+    polygonOffset: true,
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 2,
+  });
   const gravelMesh = new THREE.Mesh(gravelGeo, gravelMat);
   gravelMesh.receiveShadow = true;
   group.add(gravelMesh);
 
   // Asfalto
-  const asphaltGeo = buildRibbonGeometry(points, widths, 0.02);
+  const asphaltGeo = buildRibbonGeometry(points, widths, 0.04);
   const asphaltMat = new THREE.MeshStandardMaterial({
     map: createAsphaltTexture(),
     roughness: 0.8,
     metalness: 0.05,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
   const asphaltMesh = new THREE.Mesh(asphaltGeo, asphaltMat);
   asphaltMesh.receiveShadow = true;
@@ -170,10 +186,13 @@ export function createTrackMesh(trackInput) {
 
   // Zebras nas bordas
   const kerbWidths = widths.map((w) => w + 1.8);
-  const kerbGeo = buildRibbonGeometry(points, kerbWidths, 0.012);
+  const kerbGeo = buildRibbonGeometry(points, kerbWidths, 0.02);
   const kerbMat = new THREE.MeshStandardMaterial({
     map: createKerbTexture(),
     roughness: 0.75,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
   });
   group.add(new THREE.Mesh(kerbGeo, kerbMat));
 
@@ -183,34 +202,37 @@ export function createTrackMesh(trackInput) {
   const wallGeo = new THREE.BoxGeometry(2.5, 1.1, 0.4);
   const step = Math.max(1, Math.floor(n / 60));
   for (let i = 0; i < n; i += step) {
-    const curr = points[i];
-    const next = points[(i + 1) % n];
-    const dx = next[0] - curr[0];
-    const dy = next[1] - curr[1];
+    const [cx, cy] = getXY(points[i]);
+    const [nx0, ny0] = getXY(points[(i + 1) % n]);
+    const dx = nx0 - cx;
+    const dy = ny0 - cy;
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len;
     const nz = -dx / len;
     const offset = widths[i] * 0.5 + wallDist;
 
     const wall = new THREE.Mesh(wallGeo, wallMat);
-    wall.position.set(curr[0] + nx * offset, 0.55, -curr[1] + nz * offset);
+    wall.position.set(cx + nx * offset, 0.55, -cy + nz * offset);
     wall.rotation.y = Math.atan2(dy, dx);
     group.add(wall);
   }
 
   // Linha de largada
   const startIdx = track.startLine?.index || 0;
-  const sCurr = points[startIdx % n];
-  const sNext = points[(startIdx + 1) % n];
-  const sAngle = Math.atan2(sNext[1] - sCurr[1], sNext[0] - sCurr[0]);
+  const [sx0, sy0] = getXY(points[startIdx % n]);
+  const [sx1, sy1] = getXY(points[(startIdx + 1) % n]);
+  const sAngle = Math.atan2(sy1 - sy0, sx1 - sx0);
   const startGeo = new THREE.PlaneGeometry(2.2, widths[startIdx % n] || 14);
   startGeo.rotateX(-Math.PI / 2);
   const startMat = new THREE.MeshStandardMaterial({
     map: createStartLineTexture(),
     roughness: 0.6,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
   const startMesh = new THREE.Mesh(startGeo, startMat);
-  startMesh.position.set(sCurr[0], 0.03, -sCurr[1]);
+  startMesh.position.set(sx0, 0.06, -sy0);
   startMesh.rotation.y = sAngle;
   group.add(startMesh);
 
