@@ -1,0 +1,585 @@
+﻿Jogo de corrida estilo F1: especificação da V1
+Dec 17, 2026 · @Victor
+1. Visão geral
+A V1 é uma corrida para dois jogadores, cada um no seu celular, em Intermares, com o celular girando como um volante. Roda no navegador do Android (Xiaomi, HyperOS) e do iPhone, sem servidor de jogo e sem custo.
+Nome de trabalho: Volante GP (provisório).
+Princípios do projeto
+Zero backend. O jogo é um conjunto de arquivos estáticos. A conexão entre os dois celulares é direta (WebRTC), sem servidor de sinalização.
+Uso privado. Não será publicado agora. Mesmo assim, o jogo usa identidade própria (nomes, cores e carros originais) para que uma publicação futura não exija refazer nada.
+Dados separados do código. Equipes, pilotos, pistas e parâmetros de física vivem em arquivos JSON. Adicionar uma equipe ou uma pista não exige mexer na lógica.
+Simulação pura. A física e as regras da corrida não dependem de tela nem de rede. Isso permite, mais tarde, adicionar adversários controlados pelo computador e o modo carreira.
+Sensação antes de acabamento. O volante por inclinação é o coração do jogo. Ele é testado nos dois celulares antes de qualquer polimento visual.
+Como usar este documento. Ele foi escrito para ser entregue a um agente de desenvolvimento. Os critérios verificáveis estão na seção 12. Onde faltar uma decisão, a seção 13 lista as perguntas em aberto.
+2. Escopo da V1
+A V1 entrega uma corrida completa de ponta a ponta em uma pista, com duas pessoas. Tudo o que não ajuda a validar volante, rede e sensação de pilotagem fica para depois.
+
+[TABLE]
+Área
+ | Dentro da V1
+ | Fora da V1
+ | Telas
+ | Splash, menu, pareamento, escolha de equipe, calibração, corrida, resultado, configurações
+ | Garagem detalhada, loja, perfil
+ | Modos
+ | Corrida a dois (rede) e Contra o relógio (solo, para testar sem segundo celular)
+ | Corrida contra computador, campeonato, carreira
+ | Pista
+ | Intermares
+ | Outras pistas
+ | Equipes
+ | 5 equipes originais, com atributos diferentes
+ | Evolução de carro, patrocinadores, orçamento
+ | Regras
+ | Largada com semáforo, voltas (padrão 3, ajustável de 1 a 5), tempos por volta e por setor, posições, volta mais rápida
+ | Pit stop, desgaste de pneus, combustível, bandeiras, penalidades
+ | Física
+ | Modelo arcade de carro visto de cima, superfícies (asfalto, zebra, grama, brita), muros
+ | Clima, danos, DRS, colisão entre carros
+ | Controles
+ | Volante por inclinação, pedais na tela, calibração, plano B por toque e por teclado
+ | Volante físico, controle externo
+ | Rede
+ | Dois jogadores, conexão direta, pareamento manual
+ | Mais de dois jogadores, reconexão automática, ranking online
+ | Plataforma
+ | Web instalável (PWA), funciona sem internet depois do primeiro acesso
+ | App nas lojas
+ | Decisão sobre colisão entre carros. Na V1 os carros se atravessam (o adversário aparece levemente translúcido). Colisão entre carros exige sincronização de física pela rede, e isso fica para uma versão posterior.
+3. Stack e arquitetura
+A V1 é um site estático em JavaScript puro, desenhado em Canvas 2D, que roda direto no navegador dos dois celulares. Não há servidor de jogo.
+Decisões de stack
+Linguagem: JavaScript com módulos ES. Sem framework de interface e sem etapa de build obrigatória. Bibliotecas permitidas: gerador de QR e leitor de QR (jsQR), copiadas para dentro do projeto.
+Desenho: Canvas 2D. Pista pré-desenhada uma vez em uma imagem fora da tela; carros e HUD desenhados a cada quadro.
+Hospedagem: arquivos estáticos em HTTPS, que é exigido pelos sensores do iPhone, pela câmera e pelo service worker. Opções gratuitas: GitHub Pages, Cloudflare Pages ou Netlify.
+Instalação: PWA, com manifesto e service worker, para abrir em tela cheia e funcionar sem internet.
+Rede: WebRTC entre os dois celulares (seção 9).
+
+arquitetura · 6 módulos, simulação no centro
+A simulação fica no centro e só recebe comandos e dados. Tela, rede e armazenamento ficam em volta e podem ser trocados sem mexer nas regras da corrida. A pista e as equipes também são lidas pelo desenho.
+Laço do jogo: a simulação avança em passos fixos de 1/120 s. O desenho roda a cada quadro da tela e interpola entre o último e o penúltimo estado.
+4. Splash e fluxo de telas
+O splash é a primeira tela e também a porta de entrada técnica: o toque em “Toque para começar” libera os sensores no iPhone, o áudio e a tela cheia. Sem esse toque, o iPhone não permite ler o movimento do aparelho.
+Splash: comportamento
+
+[TABLE]
+Tempo
+ | O que acontece
+ | 0,0 a 0,4 s
+ | Fundo escuro (#0B0D12) e o logotipo “VOLANTE GP” surge com fade. O logotipo é original, em tipografia itálica larga com uma faixa diagonal.
+ | 0,4 a 2,5 s
+ | Cinco luzes vermelhas, em linha, acendem uma a uma. Cada luz representa um grupo de recursos carregado: fontes e ícones, dados JSON, pista pré-desenhada, carros, áudio. Mínimo de 0,4 s por luz, mesmo com tudo em cache.
+ | 2,5 a 2,9 s
+ | As cinco luzes apagam juntas, como numa largada.
+ | A partir de 2,9 s
+ | “Toque para começar” pulsa no centro. O jogo espera o toque, sem tempo limite.
+ | Ao tocar na tela
+Pede a permissão de movimento (iPhone). Se for negada, o jogo segue com volante por toque e avisa no menu.
+Destrava o áudio.
+Tenta entrar em tela cheia e travar a orientação em paisagem (Android).
+Ativa o bloqueio de suspensão da tela (Wake Lock).
+Vai para o tutorial de calibração na primeira execução, ou direto ao menu nas seguintes.
+Casos especiais do splash
+Celular na vertical: o splash mostra “Gire o celular para a horizontal” com um ícone, e só avança quando estiver na horizontal. No iPhone, o aviso lembra de desligar o bloqueio de rotação, porque a página não consegue destravá-lo.
+Falha ao carregar: mensagem curta e botão “Tentar de novo”. Nunca fica preso em tela preta.
+Movimento reduzido: se o sistema pedir menos animação, as luzes acendem de uma vez e o texto não pulsa.
+Som: o splash é silencioso. Se o áudio estiver ligado nas configurações, um ronco curto toca no toque inicial.
+Telas do jogo
+
+[TABLE]
+Tela
+ | Objetivo
+ | Segue para
+ | Menu principal
+ | Escolher o modo
+ | Pareamento, Contra o relógio, Configurações
+ | Pareamento
+ | Conectar os dois celulares (seção 9)
+ | Escolha de equipe
+ | Escolha de equipe
+ | Cada jogador escolhe uma das 5 equipes, vendo os atributos em barras. Não pode repetir equipe.
+ | Calibração
+ | Calibração
+ | Definir o ponto neutro do volante e o sentido de giro (seção 5)
+ | Largada
+ | Largada
+ | Carros no grid, cinco luzes, volta de apresentação dispensada
+ | Corrida
+ | Corrida
+ | HUD descrito abaixo
+ | Resultado
+ | Resultado
+ | Posições, tempo total, melhor volta, tempos por setor
+ | Revanche (mesma configuração) ou Menu
+ | Configurações
+ | Sensibilidade, ângulo máximo, zona morta, câmera, áudio, modo canhoto, aceleração automática, painel de depuração
+ | Volta à tela anterior
+ | 
+fluxo de telas · 9 telas, 2 caminhos de modo
+A corrida a dois passa pelo pareamento. O modo Contra o relógio pula essa etapa. Nos dois casos a calibração vem antes da largada, e a revanche volta direto à largada.
+HUD da corrida (paisagem)
+Canto superior esquerdo: posição (1/2) e volta (2/3).
+Centro superior: tempo da volta atual e diferença para a melhor volta.
+Canto superior direito: velocímetro em km/h e marcha (de 1 a 8, só visual).
+Abaixo do velocímetro: minimapa da pista com a posição dos dois carros.
+Centro inferior: ícone de volante que gira junto com a inclinação do celular.
+Esquerda inferior: freio. Direita inferior: acelerador. Os dois trocam de lado no modo canhoto.
+Botão pequeno de pausa/sair e botão “Recentralizar volante” em cantos que não atrapalham o polegar.
+Sair no meio da corrida a dois: pede confirmação e encerra a corrida para os dois jogadores, mostrando o resultado parcial. Só o modo solo tem pausa de verdade.
+5. Controles: volante por inclinação
+O jogador segura o celular na horizontal, com a tela virada para ele, e gira como um volante. O ângulo de giro vira o esterçamento do carro, de -1 (tudo para a esquerda) a +1 (tudo para a direita).
+Como medir o ângulo
+Usar o acelerômetro com gravidade (DeviceMotionEvent.accelerationIncludingGravity) e não o giroscópio nem a bússola. Com o celular em pé, a gravidade projetada no plano da tela dá diretamente o ângulo do volante, sem deriva e sem depender do norte.
+Ler a gravidade nos eixos do aparelho e girá-la pelo screen.orientation.angle, para funcionar nas duas posições de paisagem.
+Calcular o ângulo no plano da tela com atan2.
+O sinal do eixo não é o mesmo em todos os aparelhos e versões. O jogo não assume o sinal: ele o descobre na calibração (abaixo).
+Se o celular estiver deitado (gravidade quase toda no eixo da tela), mostrar “Segure o celular em pé” e manter o último valor válido.
+Calibração em dois passos
+“Segure reto e toque”: grava o ângulo neutro.
+“Gire para a direita até onde achar confortável e toque”: define o sentido de giro e o ângulo máximo pessoal.
+O resultado fica salvo no aparelho. Um botão “Recentralizar” na corrida refaz só o passo 1 em um toque.
+Do ângulo ao esterçamento
+
+[TABLE]
+Etapa
+ | Valor inicial
+ | Ajustável
+ | Filtro de suavização (média exponencial)
+ | 0,25 a 60 Hz
+ | Não
+ | Zona morta ao redor do centro
+ | 3°
+ | Sim, de 0° a 8°
+ | Ângulo para esterçamento total
+ | 60°
+ | Sim, de 30° a 90°
+ | Curva de resposta (expoente)
+ | 1,3
+ | Sim, de 1,0 a 2,0
+ | Limite de variação por segundo
+ | 6 unidades por segundo
+ | Não
+ | O esterçamento final entra na física sempre no intervalo de -1 a 1, sem saber de onde veio (sensor, toque ou teclado).
+Pedais e botões
+Acelerador na metade direita da tela, freio na esquerda. Modo canhoto inverte.
+Usar eventos de ponteiro com suporte a vários toques ao mesmo tempo, touch-action: none e seleção de texto desligada, para o iPhone não abrir lupa nem menu ao segurar.
+Manter os botões a pelo menos 24 px das bordas, porque os gestos de navegação do HyperOS e do iOS reagem a toques nas bordas.
+Opção “Aceleração automática”: o carro acelera sozinho e o jogador só usa o freio.
+Planos B
+Sem permissão ou sem sensor: dois botões de direção na tela (esquerda e direita), com subida e descida suaves do valor.
+Teclado (para desenvolvimento no computador): setas ou A e D, mais W e S para acelerar e frear.
+Feedback
+O ícone de volante na tela gira junto.
+Vibração curta ao passar na zebra e ao bater no muro, somente onde navigator.vibrate existir (Android).
+Painel de depuração opcional com ângulo bruto, filtrado e esterçamento final.
+6. Física e pilotagem
+A física é arcade: realista o bastante para o carro pesar na freada e escorregar no limite, simples o bastante para ser divertida com um volante de inclinação. Todos os valores abaixo são pontos de partida e ficam em data/physics.json, para serem ajustados “de ouvido” nos testes.
+Meta de sensação: uma volta limpa de um jogador comum leva de 75 a 90 segundos, e a diferença entre a melhor e a pior equipe fica abaixo de 4%.
+Estrutura da simulação
+Passo fixo de 1/120 s, independente da taxa de quadros da tela (60, 90 ou 120 Hz rendem o mesmo jogo). A tela só interpola o desenho.
+Unidades: metros, segundos, radianos. O mapa usa escala real (1 unidade = 1 m).
+Sem DOM, sem rede e sem sorteio dentro da simulação. Mesmas entradas geram o mesmo resultado.
+Modelo do carro (visto de cima)
+
+[TABLE]
+Parte
+ | Regra
+ | Estado
+ | posição (x, y), direção, velocidade, velocidade lateral
+ | Esterçamento
+ | ângulo das rodas = entrada × ângulo máximo, que diminui com a velocidade (cerca de 30° parado e 6° na velocidade máxima)
+ | Rotação
+ | taxa de giro = velocidade ÷ distância entre eixos × tangente do ângulo das rodas
+ | Aceleração
+ | força que cai conforme a velocidade sobe, menos arrasto proporcional ao quadrado da velocidade
+ | Freio
+ | desaceleração constante até cerca de 4 g, com leve perda de aderência se esterçar forte ao mesmo tempo
+ | Aderência lateral
+ | limite = coeficiente de atrito × g × (1 + efeito aerodinâmico × velocidade²). Ao passar do limite, o carro faz subesterçamento: gira menos do que o volante pede e desliza para fora
+ | Marcha
+ | só visual: 8 faixas de velocidade para o velocímetro e o som
+ | Superfícies
+
+[TABLE]
+Superfície
+ | Aderência
+ | Arrasto extra
+ | Efeito
+ | Asfalto
+ | 100%
+ | 0
+ | Normal
+ | Zebra
+ | 90%
+ | pequeno
+ | Vibração na tela e no celular (onde houver)
+ | Grama
+ | 45%
+ | médio
+ | Perde velocidade rapidamente
+ | Brita
+ | 30%
+ | alto
+ | Quase para o carro
+ | Muro
+ | não aplicável
+ | não aplicável
+ | Reflete a direção e tira 60% da velocidade
+ | Não há penalidade por sair da pista na V1. O próprio efeito da grama já pune.
+Atributos das equipes
+Cada equipe multiplica cinco parâmetros base: velocidade máxima, aceleração, freio, aderência e efeito aerodinâmico. A soma dos multiplicadores de cada equipe é sempre 5,00, para que nenhuma seja melhor em tudo (valores na seção 8).
+Fora da V1, mas previsto: vácuo do carro da frente (bônus de velocidade a menos de 25 m e alinhado), pneus com desgaste e clima. A simulação deve permitir adicionar esses efeitos como módulos, sem reescrever o núcleo.
+7. Pista: Intermares
+A pista reproduz o traçado do Autódromo José Carlos Pace, em São Paulo: cerca de 4,3 km, sentido anti-horário, com a reta dos boxes seguida do S do Senna e da longa Reta Oposta. No jogo a pista se chama Intermares, e o nome real do autódromo não aparece.
+Trechos que o desenho precisa deixar reconhecíveis
+S do Senna, Curva do Sol, Reta Oposta, Descida do Lago, Ferradura, Laranjinha, Pinheirinho, Bico de Pato, Mergulho, Junção e Subida dos Boxes. A numeração exata das curvas e a ordem fina dos trechos devem ser conferidas com uma imagem de referência do mapa, a ser fornecida (seção 13).
+Formato dos dados (data/tracks/intermares.json)
+
+[TABLE]
+Campo
+ | Conteúdo
+ | centerline
+ | Pontos de controle (x, y) em metros, fechando o circuito. O jogo gera uma curva suave (Catmull-Rom centrípeta) e amostra um ponto a cada 2 m.
+ | width
+ | Largura por trecho, de 12 a 15 m. A reta dos boxes é a mais larga.
+ | kerbs
+ | Intervalos de amostras com zebra, por lado (interno ou externo).
+ | runoff
+ | Faixa de escape depois da pista: grama ou brita, com largura por trecho.
+ | walls
+ | Distância do muro a partir da borda da pista, por trecho.
+ | sectors
+ | Índices das amostras que dividem os 3 setores.
+ | startLine
+ | Índice da linha de largada e posições do grid (2 carros na V1, preparado para 20).
+ | checkpoints
+ | Linhas de controle a cada 150 m, para validar a volta.
+ | elevation
+ | Altura por amostra, em metros. Só ajuda o visual e um pequeno ajuste de velocidade: subida perde até 2%, descida ganha até 2%.
+ | pitLane
+ | Apenas desenho na V1 (sem pit stop).
+ | Renderização
+A pista inteira é desenhada uma vez em uma imagem fora da tela (asfalto, zebras, grama, brita, muros, linha de largada) e só recortada a cada quadro. Isso garante 60 quadros por segundo nos dois celulares.
+Câmera: padrão “carro para cima” (o mundo gira, o carro aponta sempre para cima), que combina melhor com um volante. Opção “norte para cima” nas configurações.
+O zoom diminui com a velocidade (de 1,0 parado até cerca de 0,7 na velocidade máxima) e a câmera olha um pouco à frente do carro.
+Minimapa feito a partir da mesma linha central.
+Regras da volta
+A volta só conta se o carro passou por todos os checkpoints, em ordem, antes de cruzar a linha de largada.
+O progresso de cada carro (volta mais a distância percorrida na linha central) define a posição na corrida.
+Setores: tempo parcial exibido ao fechar cada um, com a cor da diferença para a melhor volta pessoal.
+Critérios do traçado: comprimento da linha central a até 3% de 4,309 km; formato reconhecível no minimapa por quem conhece a pista; nenhum trecho com largura menor que 12 m ou curva mais fechada que o raio mínimo do carro.
+8. Equipes, carros e modelo de dados
+A V1 tem 5 equipes originais, cada uma com um jeito diferente de andar. Nomes e cores são provisórios e ficam em data/teams.json.
+
+[TABLE]
+Equipe
+ | Cores
+ | Velocidade máxima
+ | Aceleração
+ | Freio
+ | Aderência
+ | Aerodinâmica
+ | Perfil
+ | Ariferra
+ | Vermelho e branco
+ | 1,00
+ | 1,00
+ | 1,00
+ | 1,00
+ | 1,00
+ | Equilibrada, boa para aprender
+ | McRenla
+ | Laranja e preto
+ | 0,96
+ | 0,98
+ | 1,00
+ | 1,05
+ | 1,01
+ | Forte em curvas, perde nas retas
+ | Desmerce
+ | Prata e ciano
+ | 1,05
+ | 1,00
+ | 1,02
+ | 0,96
+ | 0,97
+ | Forte na Reta Oposta, escorrega mais
+ | Bluebull
+ | Azul-marinho e amarelo
+ | 1,01
+ | 1,04
+ | 0,96
+ | 0,99
+ | 1,00
+ | Sai bem das curvas, freia pior
+ | Wallaces
+ | Azul-claro e branco
+ | 0,97
+ | 1,03
+ | 1,04
+ | 1,00
+ | 0,96
+ | Ágil, acelera e freia bem, menor velocidade final
+ | A soma dos cinco multiplicadores de cada equipe é 5,00. Os valores são um ponto de partida e entram nos ajustes de sensação (meta: diferença de até 4% na volta entre a melhor e a pior).
+O carro
+Monolugar estilizado, desenhado por código (sem imagens externas), visto de cima: corpo, asa dianteira, asa traseira, pneus e capacete. As cores vêm da equipe, então trocar uma equipe não exige novo arquivo de imagem. O carro do adversário é desenhado com leve transparência (sem colisão na V1).
+Equipe (data/teams.json)
+{
+  "id": "ariferra",
+  "name": "Ariferra",
+  "shortName": "ARI",
+  "colors": { "primary": "#D6232A", "secondary": "#FFFFFF", "accent": "#1A1A1A" },
+  "stats": { "topSpeed": 1.00, "accel": 1.00, "brake": 1.00, "grip": 1.00, "downforce": 1.00 },
+  "drivers": [],
+  "career": { "budget": null, "reputation": null, "upgrades": null }
+}
+Piloto (data/drivers.json, vazio na V1)
+{
+  "id": "driver_01",
+  "name": "A definir",
+  "ratings": { "pace": null, "consistency": null, "racecraft": null },
+  "contract": null
+}
+Os campos de carreira existem desde a V1, mas ficam vazios e não são lidos pelo jogo. Assim o modo carreira entra depois sem mudar o formato dos arquivos nem os saves.
+Nomes e identidade visual: todos os nomes, cores, emblemas e carros são originais. Não usar nomes, logotipos ou pinturas de equipes, marcas ou campeonatos reais (seção 13).
+9. Multiplayer P2P com WebRTC e código de sala
+Os dois celulares jogam por uma conexão direta (WebRTC) e se encontram por um código de sala. O jogo não tem servidor próprio: o código usa um ponto de encontro público e gratuito, só no começo, para os celulares trocarem os dados da conexão. Depois disso tudo passa direto de um celular ao outro.
+Um jogador cria a sala (anfitrião) e o outro entra com o código (convidado). Os bots do grid são simulados no celular do anfitrião.
+Sala por código
+O anfitrião toca em “Criar sala”. O jogo sorteia um código de 5 caracteres (por exemplo, K7QM2), sem caracteres que se confundem (0, O, 1, I), e o mostra grande, com botão de copiar e de compartilhar.
+O convidado toca em “Entrar na sala” e digita o código. Maiúsculas e minúsculas valem igual.
+Pelo ponto de encontro público, os dois celulares trocam os dados de conexão. O nome da sala nesse serviço é o código com um prefixo do jogo.
+A conexão direta abre e o ponto de encontro deixa de ser usado. A sala aceita 2 jogadores: uma terceira pessoa com o código recebe “Sala cheia”.
+Os dois entram no lobby e escolhem o carro.
+Ponto de encontro (sinalização). A V1 usa uma biblioteca de código aberto que combina salas por relays públicos gratuitos (por exemplo, Trystero) ou o servidor público do PeerJS. O agente implementa o encontro atrás de uma interface única (signaling.js), testa as opções nos dois aparelhos e fica com a mais estável. O pareamento manual, com os dois textos trocados à mão, fica como plano B se o serviço público estiver fora do ar.
+
+sala por código · 5 passos
+O código serve só para o encontro. Depois que a conexão abre, o jogo vai direto de um celular ao outro.
+Lobby e grid
+O grid tem sempre 10 carros: 5 equipes com 2 assentos cada.
+Cada jogador toca em uma equipe e ocupa um assento livre. Podem escolher a mesma equipe (companheiros de time) ou equipes diferentes. Quem tentar um assento ocupado recebe um aviso.
+Assentos que ninguém ocupa viram BOT, com o piloto daquela vaga (tabela da seção 8).
+O anfitrião define o número de voltas (1 a 5) e a dificuldade dos bots (Fácil, Normal ou Difícil).
+Cada jogador calibra o volante e toca em “Pronto”. Com os dois prontos, o anfitrião inicia a largada.
+A posição de largada de cada carro é sorteada pela semente do anfitrião.
+Configuração de rede
+Servidores STUN públicos gratuitos (stun:stun.l.google.com:19302 e stun:stun.cloudflare.com:3478). Sem servidor TURN na V1: em redes muito restritas a conexão pode falhar.
+Dois canais de dados: um não confiável e sem ordem (ordered: false, maxRetransmits: 0) para o estado dos carros, e um confiável para eventos.
+Mensagens
+
+[TABLE]
+Mensagem
+ | Canal
+ | Frequência
+ | Conteúdo
+ | hello
+ | confiável
+ | uma vez
+ | versão do protocolo e nome do jogador
+ | seat
+ | confiável
+ | a cada mudança
+ | equipe e assento escolhidos, pronto ou não
+ | lobby
+ | confiável
+ | a cada mudança (anfitrião)
+ | assentos do grid, voltas, dificuldade dos bots e semente
+ | start
+ | confiável
+ | uma vez
+ | instante da largada no relógio do anfitrião (agora + 3000 ms)
+ | state
+ | não confiável
+ | 30 por segundo
+ | estado do carro do próprio jogador: tempo, x e y em centímetros, direção, velocidade, volta, último checkpoint (pacote binário com menos de 24 bytes)
+ | bots
+ | não confiável
+ | 20 por segundo, só do anfitrião
+ | estado compacto de todos os bots (cerca de 12 bytes por carro)
+ | lap
+ | confiável
+ | por volta
+ | participante, número da volta, tempo e parciais por setor
+ | finish
+ | confiável
+ | uma vez por jogador
+ | tempo total
+ | ping e pong
+ | não confiável
+ | a cada 2 s
+ | medição de atraso e diferença entre relógios
+ | bye
+ | confiável
+ | uma vez
+ | saiu da corrida
+ | Sincronização
+Cada celular simula só o próprio carro. O anfitrião simula também os bots e envia o estado deles ao convidado.
+Os carros remotos e os bots são desenhados com atraso de 100 ms e interpolados entre os dois últimos pacotes. Se faltar pacote, extrapola por até 250 ms.
+A largada usa o instante combinado no relógio do anfitrião, corrigido pela diferença medida nos ping e pong.
+A posição de cada um dos 10 carros é calculada localmente pelo progresso na pista. Empates se resolvem pelo instante de chegada.
+Todo sorteio dos bots usa a semente enviada pelo anfitrião no lobby.
+Falhas
+Sem pacotes por 2 s: aviso “Conexão instável” sobre a tela.
+Sem pacotes por 5 s do convidado: o carro dele passa a ser controlado por bot e a corrida continua para o anfitrião.
+Sem pacotes por 5 s do anfitrião: o convidado vê “Anfitrião desconectado” e a corrida termina com o resultado parcial, porque os bots rodam no anfitrião. Não há reconexão automática na V1; basta criar outra sala.
+Riscos de rede e como contornar
+Alguns roteadores isolam os aparelhos entre si (“isolamento de clientes”) ou bloqueiam descoberta local. Se a conexão falhar na mesma rede Wi-Fi, usar o ponto de acesso de um dos celulares: o outro se conecta a ele e a conexão direta costuma funcionar.
+Entre redes de operadoras diferentes (4G e 5G), a conexão direta pode falhar sem servidor TURN. A V1 assume os dois celulares na mesma rede.
+Se o Safari ou o Chrome forem para segundo plano, a conexão cai. Avisar na tela de pareamento para não trocar de aplicativo durante a corrida.
+Ponto de encontro fora do ar: se o serviço público de salas falhar, o jogo avisa e oferece o pareamento manual (plano B).
+10. Compatibilidade: iPhone e Android
+Os dois aparelhos rodam o mesmo código. As diferenças abaixo precisam de tratamento explícito e de teste nos aparelhos reais: um Xiaomi com HyperOS (Chrome) e um iPhone 17 (Safari).
+
+[TABLE]
+Tema
+ | iPhone (Safari)
+ | Android (Chrome no Xiaomi)
+ | Sensores de movimento
+ | Exigem DeviceMotionEvent.requestPermission() chamado dentro de um toque, e página em HTTPS
+ | Disponíveis sem pedido, também em HTTPS
+ | Sentido do eixo
+ | Pode vir invertido em relação ao Android
+ | Padrão da especificação
+ | Travar paisagem
+ | Não é possível pela página. O jogador desliga o bloqueio de rotação e gira o celular
+ | Possível com tela cheia e screen.orientation.lock('landscape')
+ | Tela cheia
+ | Funciona instalado na Tela de Início. No navegador comum, a barra continua visível
+ | API de tela cheia disponível
+ | Manter tela ligada
+ | Wake Lock disponível nas versões recentes
+ | Wake Lock disponível
+ | Vibração
+ | navigator.vibrate não existe
+ | Existe
+ | Áudio
+ | Só toca depois de um toque do usuário
+ | Só toca depois de um toque do usuário
+ | Entalhe e Dynamic Island
+ | Usar viewport-fit=cover e respeitar as margens seguras (env(safe-area-inset-*)) em paisagem
+ | Furo da câmera e gestos nas bordas: manter botões a 24 px das bordas
+ | Armazenamento
+ | O Safari pode apagar dados de sites pouco usados. Instalar na Tela de Início protege e o jogo oferece “exportar save”
+ | Mais estável, mas a economia de bateria do HyperOS pode limitar o app em segundo plano
+ | Leitura de QR
+ | Sem BarcodeDetector, usar biblioteca local
+ | BarcodeDetector disponível no Chrome
+ | Desempenho
+Meta: 60 quadros por segundo estáveis nos dois aparelhos, mesmo que as telas sejam de 120 Hz. A simulação usa passo fixo, então a taxa da tela não muda o jogo (seção 6).
+Limitar a resolução do desenho a devicePixelRatio 2, para não gastar bateria sem ganho perceptível.
+Pista pré-desenhada e objetos reaproveitados, sem criar objetos a cada quadro (evita pausas do coletor de lixo).
+Uso de altura 100dvh para não depender da barra do navegador.
+Instalação
+O jogo tem manifest.webmanifest (modo fullscreen, orientação paisagem) e um service worker que guarda todos os arquivos. Depois do primeiro acesso, abre sem internet. No iPhone: Compartilhar, Adicionar à Tela de Início. No Android: menu do Chrome, Instalar app.
+11. Estrutura de arquivos e preparação para a carreira
+O projeto é JavaScript puro com módulos ES, sem framework e sem etapa de build obrigatória. Bibliotecas permitidas: gerador de QR e leitor de QR (jsQR), ambas copiadas para dentro do projeto.
+/
+  index.html
+  manifest.webmanifest
+  sw.js
+  src/
+    main.js
+    core/       loop.js, clock.js, events.js, config.js
+    input/      steering.js, touch.js, keyboard.js, calibration.js
+    sim/        car.js, physics.js, surfaces.js, race.js, laps.js
+    track/      spline.js, track-loader.js, minimap.js
+    render/     renderer.js, camera.js, car-sprite.js, hud.js, splash.js
+    net/        rtc.js, pairing.js, protocol.js, clock-sync.js
+    ui/         router.js, screens/
+    storage/    save.js
+  data/
+    teams.json, drivers.json, physics.json
+    tracks/intermares.json
+  assets/       fontes, ícones
+  tests/
+  docs/
+Regras de arquitetura
+sim/ não importa nada de render/, ui/ ou net/. Recebe entradas e devolve estado.
+A corrida trabalha com uma lista de participantes: jogador local, jogador remoto e, no futuro, carro controlado pelo computador. Os três usam a mesma interface (entrega esterçamento, acelerador e freio).
+Comunicação entre módulos por eventos simples (lap, finish, connected).
+Todo save guarda saveVersion e tem função de migração. Há “exportar” e “importar” save como arquivo.
+O que a V1 deixa pronto para o modo carreira
+
+[TABLE]
+Modo futuro
+ | Como se apoia na V1
+ | Carreira de piloto (contrato, evolução, trocar de equipe)
+ | drivers.json com avaliações e contrato, participantes com a mesma interface, saves versionados
+ | Carreira de equipe (orçamento, desenvolvimento do carro, contratar pilotos)
+ | Os 5 atributos da equipe são as áreas de desenvolvimento: cada melhoria muda um multiplicador em teams.json; campo career já existe
+ | Temporada com várias pistas
+ | Pistas como arquivos de dados independentes e um calendário que só lista identificadores
+ | Adversários do computador
+ | Participante de IA que segue a linha central e usa o mesmo modelo de física
+ | 12. Critérios de aceite e plano de testes
+A V1 está pronta quando todos os critérios abaixo passam nos dois aparelhos reais (Xiaomi com HyperOS e iPhone 17).
+
+[TABLE]
+ID
+ | Critério
+ | Como verificar
+ | A1
+ | O splash aparece em menos de 1 s depois de abrir e só mostra “Toque para começar” depois de carregar tudo
+ | Cronômetro, com e sem cache
+ | A2
+ | No iPhone, o toque inicial libera os sensores. Se a permissão for negada, o jogo continua com volante por toque
+ | Negar a permissão de propósito
+ | A3
+ | Girar 60° dá esterçamento de 1,0 (com margem de 5%). Com o celular parado, o esterçamento não oscila mais que 0,02
+ | Painel de depuração
+ | A4
+ | O sentido do giro está certo nos dois aparelhos e nas duas posições de paisagem
+ | Girar para a direita e ver o carro virar à direita
+ | A5
+ | 60 quadros por segundo: pelo menos 55 em 95% do tempo, durante uma corrida de 3 voltas
+ | Contador de quadros do painel de depuração
+ | A6
+ | Uma volta limpa leva de 75 a 90 s. Melhor e pior equipe diferem em até 4% com o mesmo piloto
+ | 3 voltas por equipe
+ | A7
+ | A volta só conta com todos os checkpoints, em ordem. Cortar a pista por fora não conta
+ | Tentar atalho pela grama
+ | A8
+ | Do menu ao grid em menos de 60 s, sem servidor, na mesma rede Wi-Fi
+ | Pareamento cronometrado, pelo link e pelo QR
+ | A9
+ | Carro remoto sem trancos com atraso de rede até 80 ms. Queda da conexão detectada em até 5 s
+ | Simular atraso e desligar o Wi-Fi
+ | A10
+ | Depois do primeiro acesso, o modo Contra o relógio abre sem internet
+ | Modo avião
+ | A11
+ | Calibração e configurações permanecem depois de fechar e abrir o jogo
+ | Reabrir o jogo
+ | A12
+ | Nenhum nome, logotipo ou pintura de equipe, marca ou campeonato real aparece no jogo
+ | Revisão de todos os textos e imagens
+ | Testes automatizados (computador)
+Física: com as mesmas entradas, o resultado é sempre o mesmo; carro parado em reta cheia chega à velocidade máxima da equipe; frear de 300 km/h para na distância esperada.
+Pista: comprimento da linha central, fechamento do circuito, checkpoints em ordem.
+Protocolo: codifica e decodifica cada mensagem sem perda; pacote corrompido é ignorado.
+Calibração: dados de sensor gravados nos dois sistemas geram o mesmo esterçamento.
+Testes manuais nos aparelhos
+Uma corrida de 3 voltas completa, a dois, em cada combinação (anfitrião no Xiaomi e no iPhone).
+Giro de 10 minutos seguidos sem a tela apagar e sem a conexão cair.
+Rotação da tela para os dois lados, notificação chegando no meio da corrida, bateria em modo economia.
+13. Roadmap, restrições e perguntas em aberto
+Ordem de construção da V1
+Fundação: estrutura de arquivos, laço de simulação com passo fixo, splash, carro andando no teclado em uma pista de teste.
+Intermares: dados da pista, curva suave, desenho pré-renderizado, câmera, minimapa.
+Volante: leitura dos sensores, calibração em dois passos, pedais, plano B por toque. Teste nos dois aparelhos antes de seguir.
+Corrida solo: checkpoints, voltas, setores, HUD, 5 equipes, tela de resultado (modo Contra o relógio).
+Multiplayer: pareamento manual por link e QR, protocolo, interpolação, largada sincronizada.
+Acabamento: PWA e uso sem internet, ajuste fino de física e equipes, painel de depuração, todos os critérios da seção 12.
+Depois da V1: adversários controlados pelo computador, colisão entre carros, vácuo, mais pistas, carreira de piloto, carreira de equipe.
+Restrições de identidade visual
+O jogo usa somente nomes, cores, emblemas e carros originais. Não usar nomes, logotipos, pinturas, patrocinadores ou imagens de equipes, marcas e campeonatos reais.
+A pista se chama Intermares no jogo. O traçado segue o de um circuito real usado como referência.
+Equipes, cores e nomes são dados em teams.json. Mudar a identidade é editar esse arquivo, sem tocar no código.
+Perguntas em aberto
+☐ Imagem de referência do mapa de Intermares para traçar o circuito com precisão (a primeira versão será aproximada).
+☐ Nome definitivo do jogo.
+☐ Ângulo de volante preferido de cada jogadora (60° é o ponto de partida) e se prefere aceleração automática.
+☐ Onde o jogo será hospedado (opções gratuitas: GitHub Pages, Cloudflare Pages, Netlify).
+☐ Quantas voltas por corrida como padrão (hoje, 3).
+
+

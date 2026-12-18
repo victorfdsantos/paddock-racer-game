@@ -6,8 +6,10 @@ Jogo de corrida em primeira pessoa (cockpit), PWA instalavel e offline, multipla
 
 ## Onde esta o que
 - `docs/agentes/` — especificacao de cada agente do time: papel, pastas de que e dono, entregas e regras. Leia a sua antes de agir.
-- `docs/contratos.md` — contratos tecnicos do jogo. Quem mantem e o PM. Ainda nao escrito.
-- `docs/backlog.md`, `docs/decisoes.md` — PM.
+- `docs/especificacao-v1.docx` — especificacao funcional da V1 (fonte dos requisitos; copia em texto em `docs/inbox/`).
+- `docs/contratos.md` — contratos tecnicos do jogo (v1.0). Quem mantem e o PM.
+- `docs/backlog.md`, `docs/decisoes.md`, `docs/git-flow.md` — PM.
+- `docs/inbox/volante-gp-splash/` — pacote de arte do splash e icones entregue pelo usuario (fonte para o Designer).
 - `docs/qa/` — QA.
 - `src/`, `data/`, `assets/`, `design/`, `vendor/`, `tests/` — codigo, dados e arte, cada pasta com o dono definido em `docs/agentes/`.
 
