@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fundo Paddock</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #0B0D12">
+<svg width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; left: 0; top: 0" aria-hidden="true">
+<defs>
+<linearGradient id="band1" x1="0" y1="1" x2="1" y2="0">
+<stop offset="0" stop-color="#D6232A" stop-opacity="0"></stop>
+<stop offset=".35" stop-color="#D6232A" stop-opacity=".85"></stop>
+<stop offset=".75" stop-color="#FF3B3B" stop-opacity=".95"></stop>
+<stop offset="1" stop-color="#FF3B3B" stop-opacity="0"></stop>
+</linearGradient>
+<linearGradient id="band2" x1="0" y1="1" x2="1" y2="0">
+<stop offset="0" stop-color="#8E1118" stop-opacity="0"></stop>
+<stop offset=".5" stop-color="#8E1118" stop-opacity=".8"></stop>
+<stop offset="1" stop-color="#8E1118" stop-opacity="0"></stop>
+</linearGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%">
+<stop offset="0" stop-color="#D6232A" stop-opacity=".42"></stop>
+<stop offset="1" stop-color="#D6232A" stop-opacity="0"></stop>
+</radialGradient>
+<radialGradient id="vig" cx="55%" cy="52%" r="75%">
+<stop offset=".5" stop-color="#000" stop-opacity="0"></stop>
+<stop offset="1" stop-color="#000" stop-opacity=".8"></stop>
+</radialGradient>
+<filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+</defs>
+<rect width="1920" height="1080" fill="#0B0D12"></rect>
+<ellipse cx="1250" cy="620" rx="900" ry="420" fill="url(#glow)"></ellipse>
+<path d="M-200,980 C380,760 1050,540 2100,90 L2100,250 C1120,650 520,900 -200,1160 Z" fill="url(#band1)" filter="url(#soft)"></path>
+<path d="M-200,1060 C500,880 1250,660 2100,330 L2100,372 C1260,700 520,930 -200,1110 Z" fill="#FFFFFF" opacity=".10"></path>
+<path d="M300,1200 C800,860 1500,560 2100,470 L2100,640 C1550,700 1000,900 640,1200 Z" fill="url(#band2)" filter="url(#soft)"></path>
+<path d="M-200,820 C300,640 900,460 1600,180 L1700,180 C1000,480 420,700 -200,880 Z" fill="#FFFFFF" opacity=".05"></path>
+<rect width="1920" height="1080" fill="url(#vig)"></rect>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

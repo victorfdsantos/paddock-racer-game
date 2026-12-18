@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Carro, vista frontal</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 100%">
+<svg viewBox="0 0 400 250" style="display: block; width: 100%; height: auto; {{vars}}" role="img" aria-label="Carro de corrida visto de frente">
+<defs>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FFFFFF" stop-opacity=".30"></stop>
+<stop offset=".45" stop-color="#FFFFFF" stop-opacity="0"></stop>
+<stop offset="1" stop-color="#000000" stop-opacity=".42"></stop>
+</linearGradient>
+<radialGradient id="floor" cx="50%" cy="50%" r="50%">
+<stop offset="0" stop-color="#000000" stop-opacity=".75"></stop>
+<stop offset="1" stop-color="#000000" stop-opacity="0"></stop>
+</radialGradient>
+</defs>
+<ellipse cx="200" cy="236" rx="196" ry="16" fill="url(#floor)"></ellipse>
+<!-- asa traseira -->
+<rect x="190" y="30" width="20" height="26" fill="#12141A"></rect>
+<rect x="128" y="8" width="144" height="10" rx="2" fill="var(--c3)"></rect>
+<rect x="128" y="21" width="144" height="8" rx="2" fill="var(--c1)"></rect>
+<rect x="121" y="3" width="8" height="42" rx="2" fill="var(--c2)"></rect>
+<rect x="271" y="3" width="8" height="42" rx="2" fill="var(--c2)"></rect>
+<!-- pneus traseiros -->
+<rect x="56" y="62" width="66" height="118" rx="11" fill="#0D0F14"></rect>
+<rect x="278" y="62" width="66" height="118" rx="11" fill="#0D0F14"></rect>
+<rect x="62" y="67" width="54" height="4" rx="2" fill="var(--c2)"></rect>
+<rect x="284" y="67" width="54" height="4" rx="2" fill="var(--c2)"></rect>
+<!-- carroceria -->
+<path d="M110,122 L150,96 L250,96 L290,122 L298,174 L250,188 L150,188 L102,174 Z" fill="var(--c1)"></path>
+<path d="M110,122 L150,96 L250,96 L290,122 L298,174 L250,188 L150,188 L102,174 Z" fill="url(#shade)"></path>
+<path d="M150,96 L250,96 L246,106 L154,106 Z" fill="var(--c2)"></path>
+<rect x="122" y="126" width="32" height="42" rx="9" fill="#08090D"></rect>
+<rect x="246" y="126" width="32" height="42" rx="9" fill="#08090D"></rect>
+<!-- cobertura do motor e entrada de ar -->
+<path d="M175,42 L225,42 L238,102 L162,102 Z" fill="var(--c1)"></path>
+<path d="M175,42 L225,42 L238,102 L162,102 Z" fill="url(#shade)"></path>
+<rect x="186" y="46" width="28" height="22" rx="5" fill="#08090D"></rect>
+<rect x="190" y="38" width="20" height="6" rx="2" fill="var(--c2)"></rect>
+<!-- cockpit, capacete e halo -->
+<ellipse cx="200" cy="112" rx="25" ry="15" fill="#06070A"></ellipse>
+<circle cx="200" cy="106" r="12.5" fill="var(--c2)"></circle>
+<rect x="190" y="103" width="20" height="7" rx="3" fill="#06070A"></rect>
+<path d="M164,134 Q166,86 200,82 Q234,86 236,134" fill="none" stroke="#14171E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M200,84 L200,150" stroke="#14171E" stroke-width="7" stroke-linecap="round"></path>
+<!-- bico -->
+<path d="M183,140 L217,140 L213,206 L187,206 Z" fill="var(--c1)"></path>
+<path d="M183,140 L217,140 L213,206 L187,206 Z" fill="url(#shade)"></path>
+<rect x="190" y="196" width="20" height="14" rx="5" fill="var(--c2)"></rect>
+<!-- suspensão -->
+<path d="M184,158 L112,150 M184,176 L112,178 M216,158 L288,150 M216,176 L288,178" stroke="#1C1F29" stroke-width="4" stroke-linecap="round"></path>
+<!-- pneus dianteiros -->
+<rect x="68" y="138" width="46" height="80" rx="9" fill="#0D0F14"></rect>
+<rect x="286" y="138" width="46" height="80" rx="9" fill="#0D0F14"></rect>
+<rect x="73" y="143" width="36" height="4" rx="2" fill="var(--c2)"></rect>
+<rect x="291" y="143" width="36" height="4" rx="2" fill="var(--c2)"></rect>
+<!-- asa dianteira -->
+<rect x="190" y="206" width="20" height="16" fill="#12141A"></rect>
+<rect x="46" y="222" width="308" height="12" rx="3" fill="var(--c3)"></rect>
+<rect x="62" y="212" width="276" height="9" rx="3" fill="var(--c1)"></rect>
+<rect x="86" y="204" width="228" height="7" rx="3" fill="var(--c2)"></rect>
+<rect x="39" y="196" width="10" height="46" rx="3" fill="var(--c2)"></rect>
+<rect x="351" y="196" width="10" height="46" rx="3" fill="var(--c2)"></rect>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"c1":{"editor":"color","default":"#D6232A"},"c2":{"editor":"color","default":"#FFFFFF"},"c3":{"editor":"color","default":"#1A1A1A"},"$preview":{"width":480,"height":300}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+return { vars: '--c1:' + (p.c1 ?? '#D6232A') + ';--c2:' + (p.c2 ?? '#FFFFFF') + ';--c3:' + (p.c3 ?? '#1A1A1A') };
+}
+}
+</script>
+</body>
+</html>
