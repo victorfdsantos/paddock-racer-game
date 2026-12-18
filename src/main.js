@@ -97,17 +97,17 @@ async function bootstrap() {
     ]);
 
     const teamId = save.lastTeamId || teams?.[0]?.id || 'equipe_1';
+    const input = inputMod.createInput({ bus, mode: 'keyboard', target: window });
     const sim = simMod.createSimulation({
       track,
       teams,
       physics,
-      participants: [{ id: 'p1', teamId, seat: 1, isLocal: true }],
+      participants: [{ id: 'p1', teamId, seat: 1, isLocal: true, getInput: () => input.sample() }],
       seed: Date.now() & 0xffff,
       laps: physics?.race?.lapsDefault ?? 3
     });
 
     const renderer = renderMod.createRenderer({ canvas, bus, teams, track });
-    const input = inputMod.createInput({ bus, mode: 'keyboard', target: window });
     input.attach?.(hud);
     renderer.attachHud?.(hud);
     renderer.setLocalCarId?.('p1');
@@ -130,10 +130,7 @@ async function bootstrap() {
 
       while (accumulator >= step) {
         prevState = sim.state();
-        if (typeof sim.setLocalInput === 'function') {
-          sim.setLocalInput(input.sample());
-        }
-        sim.step(input.sample());
+        sim.step();
         accumulator -= step;
       }
 
