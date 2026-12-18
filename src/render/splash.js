@@ -7,7 +7,7 @@ export function createSplash({ container } = {}) {
   root.className = 'vgp-splash';
   root.style.cssText = 'position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#0B0D12;color:#F2F4F8;font-family:system-ui,sans-serif;z-index:20;';
   root.innerHTML = `
-    <div style="font-size:28px;font-weight:800;letter-spacing:2px;margin-bottom:18px;">VOLANTE <span style="color:#D6232A;">GP</span></div>
+    <div style="font-size:28px;font-weight:800;letter-spacing:2px;margin-bottom:18px;">PADDOCK</div>
     <div data-splash="lights" style="display:flex;gap:10px;margin-bottom:18px;">
       ${[0, 1, 2, 3, 4].map(() => '<span style="width:14px;height:14px;border-radius:50%;background:#262B36;display:inline-block;"></span>').join('')}
     </div>
