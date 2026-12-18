@@ -12,8 +12,8 @@ Reversível: sim (troca de política de branch).
 Motivo: o material mais recente do próprio usuário define cockpit; refazer a arte depois custaria mais.
 Reversível: não (muda a pilha de render). O usuário pode vetar agora; a interface `renderer` em `docs/contratos.md` isola a troca.
 
-**D3. Nome público "Volante GP".** Mantido o nome de trabalho do pacote de arte e da especificação, até o usuário definir o definitivo. O repositório e o projeto interno seguem "Paddock".
-Reversível: sim (texto e logo).
+**D3. Nome do jogo: Paddock.** Definido pelo usuário em 2026-12-17 ("o nome do jogo sera Paddock"). Substitui o nome de trabalho "Volante GP" em todo texto visível, título, manifest, logo e ícones. Identificadores técnicos acompanham: prefixo de sala `pdk-`, arquivo de save `.pdksave`. O pacote de arte `volante-gp-splash` continua como fonte da cena de cockpit, paleta e estrutura; o logotipo e as imagens de abertura são refeitos pelo Designer com a marca PADDOCK.
+Reversível: não (nome escolhido pelo usuário).
 
 **D4. Equipes renomeadas.** As 5 equipes mantêm cores e atributos, mas recebem nomes 100% originais propostos pelo dono de pista e dados; os nomes da especificação (Ariferra, McRenla, Desmerce, Bluebull, Wallaces) soam como trocadilhos de equipes reais e reprovariam A12.
 Reversível: sim (edição de `teams.json`).

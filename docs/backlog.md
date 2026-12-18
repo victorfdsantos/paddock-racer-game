@@ -1,4 +1,4 @@
-# Backlog do Volante GP (V1)
+# Backlog do Paddock (V1)
 
 Ordem de construção da seção 13 da especificação. Um marco só abre depois do anterior passar no QA.
 Legenda de estado: `aberto`, `em andamento`, `em QA`, `concluido`.
@@ -74,7 +74,7 @@ Objetivo: estrutura de arquivos, laço de simulação de passo fixo, splash real
 ## Perguntas abertas (seção 13)
 
 1. Imagem de referência do mapa para o traçado exato de Intermares.
-2. Nome definitivo do jogo (usando "Volante GP" até decisão).
+2. ~~Nome definitivo do jogo~~ — definido pelo usuário em 2026-12-17: **Paddock**.
 3. Ângulo de volante preferido e preferência por aceleração automática (definir após o primeiro teste).
 4. Hospedagem: proposta GitHub Pages (gratuito, HTTPS).
 5. Voltas padrão: 3.

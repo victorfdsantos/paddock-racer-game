@@ -1,4 +1,4 @@
-# Git flow do Volante GP
+# Git flow do Paddock
 
 ## Branches
 

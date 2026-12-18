@@ -1,4 +1,4 @@
-# Contratos técnicos do Volante GP (V1)
+# Contratos técnicos do Paddock (V1)
 
 Versão do contrato: **1.0** — 2026-12-17 — PM.
 Fonte funcional: `docs/especificacao-v1.docx` (seções 3 a 11) e critérios da seção 12.
@@ -183,7 +183,8 @@ renderer.dispose()
 
 - `state`: `RTCDataChannel` não confiável, sem ordem (`ordered:false, maxRetransmits:0`).
 - `reliable`: canal confiável e ordenado para eventos.
-- Sala: código de 5 caracteres de `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (sem 0/O/1/I), prefixo `vgp-`.
+- Sala: código de 5 caracteres de `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (sem 0/O/1/I), prefixo `pdk-`.
+- Nome do jogo em todo texto visível, manifest e título da página: **Paddock** (`short_name` "Paddock").
 - STUN: `stun:stun.l.google.com:19302`, `stun:stun.cloudflare.com:3478`. Sem TURN na V1.
 - Anfitrião simula bots e envia `bots`; convidado não simula bots.
 
@@ -238,7 +239,7 @@ Diferença de relógio (convidado): `offset = ((t1 - t0) + (t2 - t3)) / 2`, com 
   createdAt, updatedAt }
 ```
 
-`schemaVersion` + `migrate(save)` obrigatória. Exportar/importar como arquivo JSON `.vgpsave`.
+`schemaVersion` + `migrate(save)` obrigatória. Exportar/importar como arquivo JSON `.pdksave`.
 
 ## 11. Dados
 

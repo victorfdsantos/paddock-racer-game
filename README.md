@@ -1,4 +1,4 @@
-# Volante GP (projeto Paddock)
+# Paddock
 
 Jogo de corrida em primeira pessoa (cockpit) para dois celulares: PWA offline, multiplayer direto por WebRTC, sem servidor. Alvo: Xiaomi (HyperOS/Chrome) e iPhone (Safari).
 
