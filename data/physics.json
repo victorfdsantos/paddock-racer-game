@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "step": 0.008333333333333333,
+  "car": {
+    "wheelbase": 3.0,
+    "steerMaxLowDeg": 30,
+    "steerMaxHighDeg": 6,
+    "steerMaxAtSpeed": 90,
+    "topSpeed": 92,
+    "accel": 14,
+    "drag": 0.00042,
+    "brakeDecel": 39.2,
+    "brakeSteerPenalty": 0.25,
+    "lateralGrip": 1.7,
+    "gravity": 9.81,
+    "downforceEffect": 0.00035,
+    "steerRateLimit": 6
+  },
+  "surfaces": {
+    "asphalt": { "grip": 1.0, "drag": 0.0, "effect": "none" },
+    "kerb": { "grip": 0.9, "drag": 0.05, "effect": "vibrate" },
+    "grass": { "grip": 0.45, "drag": 0.6, "effect": "slow" },
+    "gravel": { "grip": 0.3, "drag": 1.4, "effect": "stop" },
+    "wall": { "grip": null, "drag": null, "effect": "bounce", "speedLoss": 0.6 }
+  },
+  "race": { "lapsDefault": 3, "lapsMin": 1, "lapsMax": 5, "gridSize": 10, "gearCount": 8 },
+  "teams": { "statSum": 5.0 }
+}
