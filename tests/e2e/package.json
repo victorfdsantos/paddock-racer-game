@@ -1,0 +1,17 @@
+{
+  "name": "volante-gp-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Testes automatizados de ponta a ponta (Playwright) e verificacoes de QA do Volante GP. Rode a partir de tests/e2e.",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report",
+    "qa:identidade": "node scripts/scan-identity.mjs",
+    "qa:dados": "node scripts/validate-data.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
